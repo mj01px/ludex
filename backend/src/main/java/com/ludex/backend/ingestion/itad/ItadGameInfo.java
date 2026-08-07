@@ -8,6 +8,7 @@ public record ItadGameInfo(
         UUID id,
         String title,
         ItadAssets assets,
+        Long appid,
         boolean earlyAccess,
         boolean achievements,
         boolean tradingCards,

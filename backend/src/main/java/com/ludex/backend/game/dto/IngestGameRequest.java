@@ -1,7 +1,6 @@
 package com.ludex.backend.game.dto;
 
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
+import java.util.UUID;
 
-public record IngestGameRequest(@NotNull @Positive Long steamAppId) {
+public record IngestGameRequest(Long steamAppId, UUID itadId) {
 }

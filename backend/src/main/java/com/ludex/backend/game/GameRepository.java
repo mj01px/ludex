@@ -24,7 +24,12 @@ public interface GameRepository extends JpaRepository<Game, UUID> {
 
     Optional<Game> findBySteamAppId(Long steamAppId);
 
+    Optional<Game> findByItadId(UUID itadId);
+
     List<Game> findByItadIdIsNotNull();
+
+    @Query("SELECT g.itadId FROM Game g WHERE g.itadId IN :itadIds")
+    List<UUID> findItadIdsIn(@Param("itadIds") List<UUID> itadIds);
 
     @Query(
             value = """

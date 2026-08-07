@@ -5,6 +5,8 @@ import com.ludex.backend.game.GameRating;
 import com.ludex.backend.game.GameRatingRepository;
 import com.ludex.backend.game.GameRepository;
 import com.ludex.backend.game.Slugs;
+import com.ludex.backend.game.dto.GameLookupResultDto;
+import com.ludex.backend.ingestion.itad.ItadAssets;
 import com.ludex.backend.ingestion.itad.ItadClient;
 import com.ludex.backend.ingestion.itad.ItadCompany;
 import com.ludex.backend.ingestion.itad.ItadDeal;
@@ -19,10 +21,12 @@ import com.ludex.backend.pricing.StoreListing;
 import com.ludex.backend.pricing.StoreListingRepository;
 import java.time.Instant;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -59,20 +63,38 @@ public class GameIngestionService {
         this.gameRatingRepository = gameRatingRepository;
     }
 
+    public List<GameLookupResultDto> search(String title, int limit) {
+        List<ItadGame> results = itadClient.searchGames(title, limit);
+        Set<UUID> existingItadIds = results.isEmpty()
+                ? Set.of()
+                : new HashSet<>(gameRepository.findItadIdsIn(results.stream().map(ItadGame::id).toList()));
+
+        return results.stream()
+                .map(r -> new GameLookupResultDto(
+                        r.id(),
+                        r.title(),
+                        resolveCoverUrl(r.assets()).orElse(null),
+                        existingItadIds.contains(r.id())))
+                .toList();
+    }
+
     @Transactional
     public Game ingestBySteamAppId(long steamAppId) {
-        ItadGame itadGame = itadClient.lookupBySteamAppId(steamAppId)
+        ItadGame found = itadClient.lookupBySteamAppId(steamAppId)
                 .orElseThrow(() -> new GameNotFoundOnItadException("No ITAD listing for Steam app id " + steamAppId));
+        return ingestByItadId(found.id());
+    }
 
-        Game game = gameRepository.findBySteamAppId(steamAppId).orElseGet(Game::new);
-        boolean isNew = game.getId() == null;
+    @Transactional
+    public Game ingestByItadId(UUID itadId) {
+        Game game = gameRepository.findByItadId(itadId).orElseGet(Game::new);
 
-        game.setName(itadGame.title());
-        game.setSteamAppId(steamAppId);
-        game.setItadId(itadGame.id());
-        resolveCoverUrl(itadGame).ifPresent(game::setCoverUrl);
-        if (isNew) {
-            game.setSlug(uniqueSlug(itadGame.title(), steamAppId));
+        if (game.getId() == null) {
+            ItadGameInfo info = itadClient.fetchGameInfo(itadId)
+                    .orElseThrow(() -> new GameNotFoundOnItadException("No ITAD game found for id " + itadId));
+            game.setItadId(itadId);
+            game.setName(info.title());
+            game.setSlug(uniqueSlug(info.title(), itadId));
         }
 
         game = gameRepository.save(game);
@@ -93,6 +115,11 @@ public class GameIngestionService {
         }
 
         itadClient.fetchGameInfo(game.getItadId()).ifPresent(info -> {
+            game.setName(info.title());
+            resolveCoverUrl(info.assets()).ifPresent(game::setCoverUrl);
+            if (info.appid() != null) {
+                game.setSteamAppId(info.appid());
+            }
             game.setTags(info.tags() == null ? List.of() : info.tags());
             game.setDeveloper(firstCompanyName(info.developers()));
             game.setPublisher(firstCompanyName(info.publishers()));
@@ -184,20 +211,21 @@ public class GameIngestionService {
         }
     }
 
-    private Optional<String> resolveCoverUrl(ItadGame itadGame) {
-        if (itadGame.assets() == null) {
+    private Optional<String> resolveCoverUrl(ItadAssets assets) {
+        if (assets == null) {
             return Optional.empty();
         }
-        String cover = itadGame.assets().boxart() != null ? itadGame.assets().boxart() : itadGame.assets().banner600();
+        String cover = assets.boxart() != null ? assets.boxart() : assets.banner600();
         return Optional.ofNullable(cover);
     }
 
-    private String uniqueSlug(String title, long steamAppId) {
+    private String uniqueSlug(String title, UUID itadId) {
         String base = Slugs.slugify(title);
         if (gameRepository.findBySlug(base).isEmpty()) {
             return base;
         }
-        log.warn("Slug collision for '{}', disambiguating with steam app id {}", title, steamAppId);
-        return base + "-" + steamAppId;
+        String suffix = itadId.toString().substring(0, 8);
+        log.warn("Slug collision for '{}', disambiguating with {}", title, suffix);
+        return base + "-" + suffix;
     }
 }

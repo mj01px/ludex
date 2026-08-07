@@ -57,6 +57,20 @@ public class ItadClient {
     }
 
     @Retry(name = "itad")
+    public List<ItadGame> searchGames(String title, int limit) {
+        ItadGame[] response = restClient.get()
+                .uri(uriBuilder -> uriBuilder.path("/games/search/v1")
+                        .queryParam("key", properties.apiKey())
+                        .queryParam("title", title)
+                        .queryParam("results", limit)
+                        .build())
+                .retrieve()
+                .body(ItadGame[].class);
+
+        return response == null ? List.of() : List.of(response);
+    }
+
+    @Retry(name = "itad")
     public Optional<ItadGameInfo> fetchGameInfo(UUID itadGameId) {
         ItadGameInfo response = restClient.get()
                 .uri(uriBuilder -> uriBuilder.path("/games/info/v2")

@@ -3,11 +3,11 @@ package com.ludex.backend.game;
 import com.ludex.backend.common.web.ApiResponse;
 import com.ludex.backend.common.web.PagedResponse;
 import com.ludex.backend.game.dto.GameDetailDto;
+import com.ludex.backend.game.dto.GameLookupResultDto;
 import com.ludex.backend.game.dto.GameRecommendationDto;
 import com.ludex.backend.game.dto.GameSummaryDto;
 import com.ludex.backend.game.dto.IngestGameRequest;
 import com.ludex.backend.ingestion.GameIngestionService;
-import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -55,9 +55,23 @@ public class GameController {
         return ApiResponse.of(gameService.findSimilar(slug, size));
     }
 
+    @GetMapping("/lookup")
+    public ApiResponse<List<GameLookupResultDto>> lookup(
+            @RequestParam String title, @RequestParam(defaultValue = "10") int limit) {
+        int size = Math.min(Math.max(limit, 1), 50);
+        return ApiResponse.of(gameIngestionService.search(title, size));
+    }
+
     @PostMapping
-    public ApiResponse<GameDetailDto> ingest(@Valid @RequestBody IngestGameRequest request) {
-        var game = gameIngestionService.ingestBySteamAppId(request.steamAppId());
+    public ApiResponse<GameDetailDto> ingest(@RequestBody IngestGameRequest request) {
+        Game game;
+        if (request.itadId() != null) {
+            game = gameIngestionService.ingestByItadId(request.itadId());
+        } else if (request.steamAppId() != null) {
+            game = gameIngestionService.ingestBySteamAppId(request.steamAppId());
+        } else {
+            throw new IllegalArgumentException("Either steamAppId or itadId is required");
+        }
         return ApiResponse.of(gameService.getBySlug(game.getSlug()));
     }
 }
