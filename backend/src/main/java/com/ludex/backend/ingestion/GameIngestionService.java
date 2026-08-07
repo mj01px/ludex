@@ -40,7 +40,8 @@ public class GameIngestionService {
     private static final Map<Integer, Store> ITAD_SHOP_TO_STORE = Map.of(
             61, Store.STEAM,
             16, Store.EPIC,
-            50, Store.NUUVEM);
+            50, Store.NUUVEM,
+            35, Store.GOG);
 
     private static final List<Integer> TRACKED_SHOP_IDS = List.copyOf(ITAD_SHOP_TO_STORE.keySet());
 

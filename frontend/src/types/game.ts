@@ -1,4 +1,4 @@
-export type Store = 'STEAM' | 'EPIC' | 'NUUVEM';
+export type Store = 'STEAM' | 'EPIC' | 'NUUVEM' | 'GOG';
 
 export interface Price {
   store: Store;

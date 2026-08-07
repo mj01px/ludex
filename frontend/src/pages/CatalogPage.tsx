@@ -30,7 +30,7 @@ export function CatalogPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Catálogo</h1>
         <p className="mt-1 text-sm text-neutral-400">
-          Compare preços entre Steam, Epic e Nuuvem antes de comprar.
+          Compare preços entre Steam, Epic, Nuuvem e GOG antes de comprar.
         </p>
       </div>
 
