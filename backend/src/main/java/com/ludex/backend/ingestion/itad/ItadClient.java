@@ -55,4 +55,17 @@ public class ItadClient {
 
         return response == null ? List.of() : List.of(response);
     }
+
+    @Retry(name = "itad")
+    public Optional<ItadGameInfo> fetchGameInfo(UUID itadGameId) {
+        ItadGameInfo response = restClient.get()
+                .uri(uriBuilder -> uriBuilder.path("/games/info/v2")
+                        .queryParam("key", properties.apiKey())
+                        .queryParam("id", itadGameId)
+                        .build())
+                .retrieve()
+                .body(ItadGameInfo.class);
+
+        return Optional.ofNullable(response);
+    }
 }

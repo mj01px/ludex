@@ -1,12 +1,17 @@
 package com.ludex.backend.ingestion;
 
 import com.ludex.backend.game.Game;
+import com.ludex.backend.game.GameRating;
+import com.ludex.backend.game.GameRatingRepository;
 import com.ludex.backend.game.GameRepository;
 import com.ludex.backend.game.Slugs;
 import com.ludex.backend.ingestion.itad.ItadClient;
+import com.ludex.backend.ingestion.itad.ItadCompany;
 import com.ludex.backend.ingestion.itad.ItadDeal;
 import com.ludex.backend.ingestion.itad.ItadGame;
+import com.ludex.backend.ingestion.itad.ItadGameInfo;
 import com.ludex.backend.ingestion.itad.ItadPriceEntry;
+import com.ludex.backend.ingestion.itad.ItadReview;
 import com.ludex.backend.pricing.PriceHistory;
 import com.ludex.backend.pricing.PriceHistoryRepository;
 import com.ludex.backend.pricing.Store;
@@ -39,16 +44,19 @@ public class GameIngestionService {
     private final GameRepository gameRepository;
     private final StoreListingRepository storeListingRepository;
     private final PriceHistoryRepository priceHistoryRepository;
+    private final GameRatingRepository gameRatingRepository;
 
     public GameIngestionService(
             ItadClient itadClient,
             GameRepository gameRepository,
             StoreListingRepository storeListingRepository,
-            PriceHistoryRepository priceHistoryRepository) {
+            PriceHistoryRepository priceHistoryRepository,
+            GameRatingRepository gameRatingRepository) {
         this.itadClient = itadClient;
         this.gameRepository = gameRepository;
         this.storeListingRepository = storeListingRepository;
         this.priceHistoryRepository = priceHistoryRepository;
+        this.gameRatingRepository = gameRatingRepository;
     }
 
     @Transactional
@@ -68,8 +76,61 @@ public class GameIngestionService {
         }
 
         game = gameRepository.save(game);
-        syncPrices(game);
+        sync(game);
         return game;
+    }
+
+    @Transactional
+    public void sync(Game game) {
+        syncInfo(game);
+        syncPrices(game);
+    }
+
+    @Transactional
+    public void syncInfo(Game game) {
+        if (game.getItadId() == null) {
+            return;
+        }
+
+        itadClient.fetchGameInfo(game.getItadId()).ifPresent(info -> {
+            game.setTags(info.tags() == null ? List.of() : info.tags());
+            game.setDeveloper(firstCompanyName(info.developers()));
+            game.setPublisher(firstCompanyName(info.publishers()));
+            game.setEarlyAccess(info.earlyAccess());
+            game.setAchievements(info.achievements());
+            game.setTradingCards(info.tradingCards());
+            if (info.releaseDate() != null) {
+                game.setReleaseDate(info.releaseDate());
+            }
+            if (info.players() != null) {
+                game.setPlayerRecent(info.players().recent());
+                game.setPlayerDay(info.players().day());
+                game.setPlayerWeek(info.players().week());
+                game.setPlayerPeak(info.players().peak());
+            }
+            if (info.urls() != null) {
+                game.setItadUrl(info.urls().game());
+            }
+            game.setInfoSyncedAt(Instant.now());
+            gameRepository.save(game);
+
+            for (ItadReview review : info.reviews()) {
+                upsertRating(game, review);
+            }
+        });
+    }
+
+    private void upsertRating(Game game, ItadReview review) {
+        GameRating rating = gameRatingRepository.findByGameIdAndSource(game.getId(), review.source())
+                .orElseGet(() -> new GameRating(game, review.source()));
+        rating.setScore(review.score());
+        rating.setRatingCount(review.count());
+        rating.setUrl(review.url());
+        gameRatingRepository.save(rating);
+    }
+
+    private String firstCompanyName(List<ItadCompany> companies) {
+        return companies == null || companies.isEmpty() ? null : companies.get(0).name();
     }
 
     @Transactional

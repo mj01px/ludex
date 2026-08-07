@@ -1,13 +1,15 @@
 package com.ludex.backend.game;
 
 import com.ludex.backend.game.dto.GameDetailDto;
+import com.ludex.backend.game.dto.GameRecommendationDto;
 import com.ludex.backend.game.dto.GameSummaryDto;
+import com.ludex.backend.game.dto.PlayerStatsDto;
 import com.ludex.backend.game.dto.PriceDto;
+import com.ludex.backend.game.dto.RatingDto;
 import com.ludex.backend.game.dto.StoreListingDto;
 import com.ludex.backend.pricing.StoreListing;
 import com.ludex.backend.pricing.StoreListingRepository;
 import jakarta.persistence.EntityNotFoundException;
-import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -24,10 +26,15 @@ public class GameService {
 
     private final GameRepository gameRepository;
     private final StoreListingRepository storeListingRepository;
+    private final GameRatingRepository gameRatingRepository;
 
-    public GameService(GameRepository gameRepository, StoreListingRepository storeListingRepository) {
+    public GameService(
+            GameRepository gameRepository,
+            StoreListingRepository storeListingRepository,
+            GameRatingRepository gameRatingRepository) {
         this.gameRepository = gameRepository;
         this.storeListingRepository = storeListingRepository;
+        this.gameRatingRepository = gameRatingRepository;
     }
 
     public Page<GameSummaryDto> search(String search, Pageable pageable) {
@@ -45,7 +52,26 @@ public class GameService {
         Game game = gameRepository.findBySlug(slug)
                 .orElseThrow(() -> new EntityNotFoundException("Game not found: " + slug));
         List<StoreListing> listings = storeListingRepository.findByGameIdAndAvailableTrue(game.getId());
-        return toDetailDto(game, listings);
+        List<GameRating> ratings = gameRatingRepository.findByGameId(game.getId());
+        return toDetailDto(game, listings, ratings);
+    }
+
+    public List<GameRecommendationDto> findSimilar(String slug, int limit) {
+        Game game = gameRepository.findBySlug(slug)
+                .orElseThrow(() -> new EntityNotFoundException("Game not found: " + slug));
+
+        List<Game> similar = gameRepository.findSimilarByGenres(game.getId(), limit);
+        List<UUID> gameIds = similar.stream().map(Game::getId).toList();
+        Map<UUID, StoreListing> lowestPriceByGameId = lowestPriceByGameId(gameIds);
+
+        return similar.stream()
+                .map(g -> new GameRecommendationDto(
+                        g.getId(),
+                        g.getSlug(),
+                        g.getName(),
+                        g.getCoverUrl(),
+                        toPriceDto(lowestPriceByGameId.get(g.getId()))))
+                .toList();
     }
 
     private Map<UUID, StoreListing> lowestPriceByGameId(List<UUID> gameIds) {
@@ -72,10 +98,16 @@ public class GameService {
                 game.getCoverUrl(),
                 sortedNames(game.getGenres().stream().map(g -> g.getName())),
                 sortedNames(game.getPlatforms().stream().map(p -> p.getName())),
-                lowest == null ? null : new PriceDto(lowest.getStore().name(), lowest.getCurrentPrice(), lowest.getCurrency()));
+                toPriceDto(lowest));
     }
 
-    private GameDetailDto toDetailDto(Game game, List<StoreListing> listings) {
+    private PriceDto toPriceDto(StoreListing listing) {
+        return listing == null
+                ? null
+                : new PriceDto(listing.getStore().name(), listing.getCurrentPrice(), listing.getCurrency());
+    }
+
+    private GameDetailDto toDetailDto(Game game, List<StoreListing> listings, List<GameRating> ratings) {
         List<StoreListingDto> storeListings = listings.stream()
                 .sorted(Comparator.comparing(
                         StoreListing::getCurrentPrice, Comparator.nullsLast(Comparator.naturalOrder())))
@@ -87,6 +119,15 @@ public class GameService {
                         listing.getCapturedAt()))
                 .toList();
 
+        List<RatingDto> ratingDtos = ratings.stream()
+                .sorted(Comparator.comparing(GameRating::getScore, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(rating -> new RatingDto(rating.getSource(), rating.getScore(), rating.getRatingCount(), rating.getUrl()))
+                .toList();
+
+        PlayerStatsDto players = hasPlayerStats(game)
+                ? new PlayerStatsDto(game.getPlayerRecent(), game.getPlayerDay(), game.getPlayerWeek(), game.getPlayerPeak())
+                : null;
+
         return new GameDetailDto(
                 game.getId(),
                 game.getSlug(),
@@ -95,7 +136,23 @@ public class GameService {
                 game.getReleaseDate(),
                 sortedNames(game.getGenres().stream().map(g -> g.getName())),
                 sortedNames(game.getPlatforms().stream().map(p -> p.getName())),
-                storeListings);
+                storeListings,
+                game.getTags(),
+                game.getDeveloper(),
+                game.getPublisher(),
+                game.getEarlyAccess(),
+                game.getAchievements(),
+                game.getTradingCards(),
+                players,
+                ratingDtos,
+                game.getItadUrl());
+    }
+
+    private boolean hasPlayerStats(Game game) {
+        return game.getPlayerRecent() != null
+                || game.getPlayerDay() != null
+                || game.getPlayerWeek() != null
+                || game.getPlayerPeak() != null;
     }
 
     private List<String> sortedNames(java.util.stream.Stream<String> names) {

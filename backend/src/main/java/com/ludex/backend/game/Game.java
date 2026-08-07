@@ -8,15 +8,20 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "game")
@@ -50,6 +55,40 @@ public class Game extends SoftDeletableEntity {
 
     @Column(name = "itad_id")
     private UUID itadId;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "tags")
+    private List<String> tags = new ArrayList<>();
+
+    private String developer;
+
+    private String publisher;
+
+    @Column(name = "early_access")
+    private Boolean earlyAccess;
+
+    private Boolean achievements;
+
+    @Column(name = "trading_cards")
+    private Boolean tradingCards;
+
+    @Column(name = "player_recent")
+    private Integer playerRecent;
+
+    @Column(name = "player_day")
+    private Integer playerDay;
+
+    @Column(name = "player_week")
+    private Integer playerWeek;
+
+    @Column(name = "player_peak")
+    private Integer playerPeak;
+
+    @Column(name = "itad_url")
+    private String itadUrl;
+
+    @Column(name = "info_synced_at")
+    private Instant infoSyncedAt;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(

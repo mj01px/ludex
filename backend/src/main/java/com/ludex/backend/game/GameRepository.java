@@ -7,6 +7,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface GameRepository extends JpaRepository<Game, UUID> {
 
@@ -23,4 +25,18 @@ public interface GameRepository extends JpaRepository<Game, UUID> {
     Optional<Game> findBySteamAppId(Long steamAppId);
 
     List<Game> findByItadIdIsNotNull();
+
+    @Query(
+            value = """
+                    SELECT g.* FROM game g
+                    JOIN game_genres gg ON gg.game_id = g.id
+                    WHERE gg.genre_id IN (SELECT genre_id FROM game_genres WHERE game_id = :gameId)
+                      AND g.id <> :gameId
+                      AND g.deleted_at IS NULL
+                    GROUP BY g.id
+                    ORDER BY COUNT(*) DESC, g.name ASC
+                    LIMIT :limit
+                    """,
+            nativeQuery = true)
+    List<Game> findSimilarByGenres(@Param("gameId") UUID gameId, @Param("limit") int limit);
 }

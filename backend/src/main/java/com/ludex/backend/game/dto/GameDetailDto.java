@@ -12,5 +12,14 @@ public record GameDetailDto(
         LocalDate releaseDate,
         List<String> genres,
         List<String> platforms,
-        List<StoreListingDto> storeListings) {
+        List<StoreListingDto> storeListings,
+        List<String> tags,
+        String developer,
+        String publisher,
+        Boolean earlyAccess,
+        Boolean achievements,
+        Boolean tradingCards,
+        PlayerStatsDto players,
+        List<RatingDto> ratings,
+        String itadUrl) {
 }

@@ -3,10 +3,12 @@ package com.ludex.backend.game;
 import com.ludex.backend.common.web.ApiResponse;
 import com.ludex.backend.common.web.PagedResponse;
 import com.ludex.backend.game.dto.GameDetailDto;
+import com.ludex.backend.game.dto.GameRecommendationDto;
 import com.ludex.backend.game.dto.GameSummaryDto;
 import com.ludex.backend.game.dto.IngestGameRequest;
 import com.ludex.backend.ingestion.GameIngestionService;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,6 +46,13 @@ public class GameController {
     @GetMapping("/{slug}")
     public ApiResponse<GameDetailDto> detail(@PathVariable String slug) {
         return ApiResponse.of(gameService.getBySlug(slug));
+    }
+
+    @GetMapping("/{slug}/similar")
+    public ApiResponse<List<GameRecommendationDto>> similar(
+            @PathVariable String slug, @RequestParam(defaultValue = "6") int limit) {
+        int size = Math.min(Math.max(limit, 1), 12);
+        return ApiResponse.of(gameService.findSimilar(slug, size));
     }
 
     @PostMapping

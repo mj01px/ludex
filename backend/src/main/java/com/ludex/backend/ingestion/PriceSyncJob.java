@@ -22,18 +22,18 @@ public class PriceSyncJob {
     }
 
     @Scheduled(cron = "${itad.sync-cron}")
-    public void syncAllPrices() {
+    public void syncAllGames() {
         List<Game> games = gameRepository.findByItadIdIsNotNull();
-        log.info("Starting scheduled price sync for {} games", games.size());
+        log.info("Starting scheduled sync for {} games", games.size());
 
         for (Game game : games) {
             try {
-                gameIngestionService.syncPrices(game);
+                gameIngestionService.sync(game);
             } catch (Exception ex) {
-                log.error("Failed to sync prices for game '{}'", game.getSlug(), ex);
+                log.error("Failed to sync game '{}'", game.getSlug(), ex);
             }
         }
 
-        log.info("Finished scheduled price sync");
+        log.info("Finished scheduled sync");
     }
 }
