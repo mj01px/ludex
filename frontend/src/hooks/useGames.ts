@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { getGame, listGames, type ListGamesParams } from '../api/games';
+import { getGame, getSimilarGames, listGames, type ListGamesParams } from '../api/games';
 
 export function useGamesQuery(params: ListGamesParams) {
   return useQuery({
@@ -13,6 +13,14 @@ export function useGameDetailQuery(slug: string | undefined) {
   return useQuery({
     queryKey: ['game', slug],
     queryFn: () => getGame(slug as string),
+    enabled: Boolean(slug),
+  });
+}
+
+export function useSimilarGamesQuery(slug: string | undefined) {
+  return useQuery({
+    queryKey: ['game', slug, 'similar'],
+    queryFn: () => getSimilarGames(slug as string),
     enabled: Boolean(slug),
   });
 }

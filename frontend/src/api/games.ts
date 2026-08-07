@@ -1,5 +1,5 @@
 import { api } from '../lib/api';
-import type { ApiResponse, GameDetail, GameSummary, PagedResponse } from '../types/game';
+import type { ApiResponse, GameDetail, GameRecommendation, GameSummary, PagedResponse } from '../types/game';
 
 export interface ListGamesParams {
   search?: string;
@@ -19,4 +19,8 @@ export function listGames(params: ListGamesParams = {}): Promise<PagedResponse<G
 
 export function getGame(slug: string): Promise<ApiResponse<GameDetail>> {
   return api.get<ApiResponse<GameDetail>>(`/api/v1/games/${encodeURIComponent(slug)}`);
+}
+
+export function getSimilarGames(slug: string): Promise<ApiResponse<GameRecommendation[]>> {
+  return api.get<ApiResponse<GameRecommendation[]>>(`/api/v1/games/${encodeURIComponent(slug)}/similar`);
 }

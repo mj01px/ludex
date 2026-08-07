@@ -24,6 +24,20 @@ export interface StoreListing {
   capturedAt: string;
 }
 
+export interface PlayerStats {
+  recent: number | null;
+  day: number | null;
+  week: number | null;
+  peak: number | null;
+}
+
+export interface Rating {
+  source: string;
+  score: number | null;
+  count: number | null;
+  url: string | null;
+}
+
 export interface GameDetail {
   id: string;
   slug: string;
@@ -33,6 +47,23 @@ export interface GameDetail {
   genres: string[];
   platforms: string[];
   storeListings: StoreListing[];
+  tags: string[];
+  developer: string | null;
+  publisher: string | null;
+  earlyAccess: boolean | null;
+  achievements: boolean | null;
+  tradingCards: boolean | null;
+  players: PlayerStats | null;
+  ratings: Rating[];
+  itadUrl: string | null;
+}
+
+export interface GameRecommendation {
+  id: string;
+  slug: string;
+  name: string;
+  coverUrl: string | null;
+  lowestPrice: Price | null;
 }
 
 export interface PageMeta {
