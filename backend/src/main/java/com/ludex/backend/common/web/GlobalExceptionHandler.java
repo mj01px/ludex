@@ -1,6 +1,10 @@
 package com.ludex.backend.common.web;
 
+import com.ludex.backend.auth.EmailAlreadyInUseException;
+import com.ludex.backend.auth.InvalidCredentialsException;
+import com.ludex.backend.auth.InvalidRefreshTokenException;
 import com.ludex.backend.ingestion.GameNotFoundOnItadException;
+import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
 import org.slf4j.Logger;
@@ -35,6 +39,24 @@ public class GlobalExceptionHandler {
     public ErrorResponse handleUpstreamFailure(RestClientException ex) {
         log.error("Upstream API call failed", ex);
         return ErrorResponse.of("EXTERNAL_SERVICE_ERROR", "An upstream price source is unavailable right now.");
+    }
+
+    @ExceptionHandler(EmailAlreadyInUseException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErrorResponse handleEmailAlreadyInUse(EmailAlreadyInUseException ex) {
+        return ErrorResponse.of("EMAIL_ALREADY_IN_USE", ex.getMessage());
+    }
+
+    @ExceptionHandler({InvalidCredentialsException.class, InvalidRefreshTokenException.class})
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public ErrorResponse handleInvalidCredentials(RuntimeException ex) {
+        return ErrorResponse.of("INVALID_CREDENTIALS", ex.getMessage());
+    }
+
+    @ExceptionHandler(RequestNotPermitted.class)
+    @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+    public ErrorResponse handleRateLimitExceeded(RequestNotPermitted ex) {
+        return ErrorResponse.of("RATE_LIMITED", "Too many attempts. Try again later.");
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

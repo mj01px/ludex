@@ -3,6 +3,8 @@ package com.ludex.backend.user;
 import com.ludex.backend.common.SoftDeletableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -27,6 +29,10 @@ public class AppUser extends SoftDeletableEntity {
 
     @Column(name = "display_name", nullable = false, length = 100)
     private String displayName;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Role role = Role.USER;
 
     public AppUser(String email, String passwordHash, String displayName) {
         this.email = email;
