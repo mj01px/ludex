@@ -44,7 +44,7 @@ public class GameService {
     public GameDetailDto getBySlug(String slug) {
         Game game = gameRepository.findBySlug(slug)
                 .orElseThrow(() -> new EntityNotFoundException("Game not found: " + slug));
-        List<StoreListing> listings = storeListingRepository.findByGameId(game.getId());
+        List<StoreListing> listings = storeListingRepository.findByGameIdAndAvailableTrue(game.getId());
         return toDetailDto(game, listings);
     }
 
@@ -55,7 +55,7 @@ public class GameService {
         Comparator<StoreListing> byPrice = Comparator.comparing(
                 StoreListing::getCurrentPrice, Comparator.nullsLast(Comparator.naturalOrder()));
 
-        return storeListingRepository.findByGameIdIn(gameIds).stream()
+        return storeListingRepository.findByGameIdInAndAvailableTrue(gameIds).stream()
                 .filter(listing -> listing.getCurrentPrice() != null)
                 .collect(Collectors.groupingBy(
                         listing -> listing.getGame().getId(),

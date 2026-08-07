@@ -7,9 +7,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface StoreListingRepository extends JpaRepository<StoreListing, UUID> {
 
-    List<StoreListing> findByGameId(UUID gameId);
+    List<StoreListing> findByGameIdAndAvailableTrue(UUID gameId);
 
-    List<StoreListing> findByGameIdIn(List<UUID> gameIds);
+    List<StoreListing> findByGameIdInAndAvailableTrue(List<UUID> gameIds);
 
     Optional<StoreListing> findByGameIdAndStore(UUID gameId, Store store);
 }

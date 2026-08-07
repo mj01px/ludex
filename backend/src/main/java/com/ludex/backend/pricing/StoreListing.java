@@ -49,6 +49,9 @@ public class StoreListing extends BaseEntity {
     @Column(name = "captured_at", nullable = false)
     private Instant capturedAt = Instant.now();
 
+    @Column(nullable = false)
+    private boolean available = true;
+
     public StoreListing(Game game, Store store) {
         this.game = game;
         this.store = store;

@@ -13,9 +13,11 @@ import com.ludex.backend.pricing.Store;
 import com.ludex.backend.pricing.StoreListing;
 import com.ludex.backend.pricing.StoreListingRepository;
 import java.time.Instant;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -77,6 +79,8 @@ public class GameIngestionService {
         }
 
         List<ItadPriceEntry> entries = itadClient.fetchPrices(List.of(game.getItadId()), TRACKED_SHOP_IDS);
+        Set<Store> seenStores = EnumSet.noneOf(Store.class);
+
         for (ItadPriceEntry entry : entries) {
             for (ItadDeal deal : entry.deals()) {
                 Store store = ITAD_SHOP_TO_STORE.get(deal.shop().id());
@@ -84,8 +88,11 @@ public class GameIngestionService {
                     continue;
                 }
                 upsertListing(game, store, deal);
+                seenStores.add(store);
             }
         }
+
+        markMissingListingsUnavailable(game, seenStores);
     }
 
     private void upsertListing(Game game, Store store, ItadDeal deal) {
@@ -96,9 +103,24 @@ public class GameIngestionService {
         listing.setCurrency(deal.price().currency());
         listing.setExternalUrl(deal.url());
         listing.setCapturedAt(deal.timestamp() != null ? deal.timestamp() : Instant.now());
+        listing.setAvailable(true);
         listing = storeListingRepository.save(listing);
 
         priceHistoryRepository.save(new PriceHistory(listing, listing.getCurrentPrice(), listing.getCurrency()));
+    }
+
+    private void markMissingListingsUnavailable(Game game, Set<Store> seenStores) {
+        for (Store store : ITAD_SHOP_TO_STORE.values()) {
+            if (seenStores.contains(store)) {
+                continue;
+            }
+            storeListingRepository.findByGameIdAndStore(game.getId(), store)
+                    .filter(StoreListing::isAvailable)
+                    .ifPresent(listing -> {
+                        listing.setAvailable(false);
+                        storeListingRepository.save(listing);
+                    });
+        }
     }
 
     private Optional<String> resolveCoverUrl(ItadGame itadGame) {
