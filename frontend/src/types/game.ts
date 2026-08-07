@@ -66,6 +66,13 @@ export interface GameRecommendation {
   lowestPrice: Price | null;
 }
 
+export interface GameLookupResult {
+  itadId: string;
+  title: string;
+  coverUrl: string | null;
+  alreadyInCatalog: boolean;
+}
+
 export interface PageMeta {
   page: number;
   perPage: number;
