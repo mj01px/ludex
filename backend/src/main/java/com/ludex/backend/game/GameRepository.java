@@ -1,5 +1,6 @@
 package com.ludex.backend.game;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -20,4 +21,6 @@ public interface GameRepository extends JpaRepository<Game, UUID> {
     Optional<Game> findBySlug(String slug);
 
     Optional<Game> findBySteamAppId(Long steamAppId);
+
+    List<Game> findByItadIdIsNotNull();
 }

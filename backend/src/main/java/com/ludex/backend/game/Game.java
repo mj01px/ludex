@@ -11,6 +11,7 @@ import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -46,6 +47,9 @@ public class Game extends SoftDeletableEntity {
 
     @Column(name = "steam_app_id")
     private Long steamAppId;
+
+    @Column(name = "itad_id")
+    private UUID itadId;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
