@@ -1,0 +1,1 @@
+ALTER TYPE store_type ADD VALUE 'LUDEX';

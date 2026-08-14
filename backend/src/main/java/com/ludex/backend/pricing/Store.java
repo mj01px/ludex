@@ -4,5 +4,6 @@ public enum Store {
     STEAM,
     EPIC,
     NUUVEM,
-    GOG
+    GOG,
+    LUDEX
 }

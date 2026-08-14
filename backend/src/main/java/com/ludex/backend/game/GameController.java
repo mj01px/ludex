@@ -7,13 +7,17 @@ import com.ludex.backend.game.dto.GameLookupResultDto;
 import com.ludex.backend.game.dto.GameRecommendationDto;
 import com.ludex.backend.game.dto.GameSummaryDto;
 import com.ludex.backend.game.dto.IngestGameRequest;
+import com.ludex.backend.game.dto.SetLudexPriceRequest;
 import com.ludex.backend.ingestion.GameIngestionService;
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -73,5 +77,16 @@ public class GameController {
             throw new IllegalArgumentException("Either steamAppId or itadId is required");
         }
         return ApiResponse.of(gameService.getBySlug(game.getSlug()));
+    }
+
+    @PutMapping("/{slug}/ludex-price")
+    public ApiResponse<GameDetailDto> setLudexPrice(
+            @PathVariable String slug, @Valid @RequestBody SetLudexPriceRequest request) {
+        return ApiResponse.of(gameService.setLudexPrice(slug, request.price(), request.currency()));
+    }
+
+    @DeleteMapping("/{slug}/ludex-price")
+    public ApiResponse<GameDetailDto> removeLudexPrice(@PathVariable String slug) {
+        return ApiResponse.of(gameService.removeLudexPrice(slug));
     }
 }

@@ -7,9 +7,12 @@ import com.ludex.backend.game.dto.PlayerStatsDto;
 import com.ludex.backend.game.dto.PriceDto;
 import com.ludex.backend.game.dto.RatingDto;
 import com.ludex.backend.game.dto.StoreListingDto;
+import com.ludex.backend.pricing.Store;
 import com.ludex.backend.pricing.StoreListing;
 import com.ludex.backend.pricing.StoreListingRepository;
 import jakarta.persistence.EntityNotFoundException;
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -54,6 +57,36 @@ public class GameService {
         List<StoreListing> listings = storeListingRepository.findByGameIdAndAvailableTrue(game.getId());
         List<GameRating> ratings = gameRatingRepository.findByGameId(game.getId());
         return toDetailDto(game, listings, ratings);
+    }
+
+    @Transactional
+    public GameDetailDto setLudexPrice(String slug, BigDecimal price, String currency) {
+        Game game = gameRepository.findBySlug(slug)
+                .orElseThrow(() -> new EntityNotFoundException("Game not found: " + slug));
+
+        StoreListing listing = storeListingRepository.findByGameIdAndStore(game.getId(), Store.LUDEX)
+                .orElseGet(() -> new StoreListing(game, Store.LUDEX));
+        listing.setCurrentPrice(price);
+        listing.setCurrency(currency == null || currency.isBlank() ? "BRL" : currency);
+        listing.setAvailable(true);
+        listing.setCapturedAt(Instant.now());
+        storeListingRepository.save(listing);
+
+        return getBySlug(slug);
+    }
+
+    @Transactional
+    public GameDetailDto removeLudexPrice(String slug) {
+        Game game = gameRepository.findBySlug(slug)
+                .orElseThrow(() -> new EntityNotFoundException("Game not found: " + slug));
+
+        storeListingRepository.findByGameIdAndStore(game.getId(), Store.LUDEX)
+                .ifPresent(listing -> {
+                    listing.setAvailable(false);
+                    storeListingRepository.save(listing);
+                });
+
+        return getBySlug(slug);
     }
 
     public List<GameRecommendationDto> findSimilar(String slug, int limit) {
