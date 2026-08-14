@@ -47,9 +47,14 @@ public class SecurityConfig {
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/auth/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/games/lookup").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/games").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/games/lookup").hasAuthority("games.manage")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/games").hasAuthority("games.manage")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/games/*/ludex-price").hasAuthority("games.price.manage")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/games/*/ludex-price").hasAuthority("games.price.manage")
                         .requestMatchers(HttpMethod.GET, "/api/v1/games/**").permitAll()
+                        .requestMatchers("/api/v1/admin/users/**").hasAuthority("users.manage")
+                        .requestMatchers("/api/v1/admin/roles/**", "/api/v1/admin/permissions")
+                        .hasAuthority("roles.manage")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();

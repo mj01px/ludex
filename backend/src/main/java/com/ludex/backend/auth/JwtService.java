@@ -1,7 +1,7 @@
 package com.ludex.backend.auth;
 
+import com.ludex.backend.access.Permission;
 import com.ludex.backend.user.AppUser;
-import com.ludex.backend.user.Role;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -12,6 +12,8 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.Date;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import javax.crypto.SecretKey;
 import org.springframework.stereotype.Service;
@@ -33,13 +35,16 @@ public class JwtService {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + properties.accessTokenTtlMs());
 
+        List<String> permissionKeys = user.getRole().getPermissions().stream().map(Permission::getKey).toList();
+
         return Jwts.builder()
                 .subject(user.getId().toString())
                 .issuer(properties.issuer())
                 .issuedAt(now)
                 .expiration(expiry)
                 .claim("email", user.getEmail())
-                .claim("role", user.getRole().name())
+                .claim("role", user.getRole().getName())
+                .claim("permissions", permissionKeys)
                 .signWith(signingKey)
                 .compact();
     }
@@ -57,10 +62,14 @@ public class JwtService {
                 .parseSignedClaims(token)
                 .getPayload();
 
+        @SuppressWarnings("unchecked")
+        List<String> permissions = claims.get("permissions", List.class);
+
         return new AuthenticatedUser(
                 UUID.fromString(claims.getSubject()),
                 claims.get("email", String.class),
-                Role.valueOf(claims.get("role", String.class)));
+                claims.get("role", String.class),
+                permissions == null ? Set.of() : Set.copyOf(permissions));
     }
 
     public long accessTokenTtlMs() {
