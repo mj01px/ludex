@@ -17,10 +17,10 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        <Route path="entrar" element={<LoginPage />} />
         <Route element={<Layout />}>
           <Route path="catalog" element={<CatalogPage />} />
           <Route path="jogos/:slug" element={<GameDetailPage />} />
-          <Route path="entrar" element={<LoginPage />} />
           <Route path="cadastro" element={<RegisterPage />} />
           <Route
             path="admin/adicionar"
