@@ -3,7 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { EmptyState } from './EmptyState';
 
-export function RequireAdmin({ children }: { children: ReactNode }) {
+export function RequirePermission({ permission, children }: { permission: string; children: ReactNode }) {
   const { user, isLoading } = useAuth();
   const location = useLocation();
 
@@ -15,8 +15,8 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
     return <Navigate to="/entrar" state={{ from: location.pathname }} replace />;
   }
 
-  if (user.role !== 'ADMIN') {
-    return <EmptyState message="Essa área é restrita a administradores." />;
+  if (!user.permissions.includes(permission)) {
+    return <EmptyState message="Essa área é restrita." />;
   }
 
   return <>{children}</>;

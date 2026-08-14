@@ -18,7 +18,7 @@ export function RegisterPage() {
     setIsSubmitting(true);
     try {
       await register(email, password, displayName);
-      navigate('/', { replace: true });
+      navigate('/catalog', { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Não foi possível criar a conta.');
     } finally {
@@ -30,9 +30,9 @@ export function RegisterPage() {
     <div className="mx-auto flex max-w-sm flex-col gap-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Criar conta</h1>
-        <p className="mt-1 text-sm text-neutral-400">
+        <p className="mt-1 text-sm text-neutral-500">
           Já tem conta?{' '}
-          <Link to="/entrar" className="text-violet-400 hover:text-violet-300">
+          <Link to="/entrar" className="text-[#0068F5] hover:text-[#008DF5]">
             Entrar
           </Link>
         </p>
@@ -40,7 +40,7 @@ export function RegisterPage() {
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div>
-          <label htmlFor="displayName" className="mb-1 block text-sm text-neutral-400">
+          <label htmlFor="displayName" className="mb-1 block text-sm text-neutral-500">
             Nome
           </label>
           <input
@@ -50,11 +50,11 @@ export function RegisterPage() {
             maxLength={100}
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
-            className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-4 py-2 text-sm text-neutral-100 focus:border-violet-500 focus:outline-none"
+            className="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm text-neutral-900 focus:border-[#0068F5] focus:outline-none"
           />
         </div>
         <div>
-          <label htmlFor="email" className="mb-1 block text-sm text-neutral-400">
+          <label htmlFor="email" className="mb-1 block text-sm text-neutral-500">
             E-mail
           </label>
           <input
@@ -63,11 +63,11 @@ export function RegisterPage() {
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-4 py-2 text-sm text-neutral-100 focus:border-violet-500 focus:outline-none"
+            className="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm text-neutral-900 focus:border-[#0068F5] focus:outline-none"
           />
         </div>
         <div>
-          <label htmlFor="password" className="mb-1 block text-sm text-neutral-400">
+          <label htmlFor="password" className="mb-1 block text-sm text-neutral-500">
             Senha
           </label>
           <input
@@ -77,17 +77,17 @@ export function RegisterPage() {
             minLength={8}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-4 py-2 text-sm text-neutral-100 focus:border-violet-500 focus:outline-none"
+            className="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm text-neutral-900 focus:border-[#0068F5] focus:outline-none"
           />
           <p className="mt-1 text-xs text-neutral-500">Mínimo de 8 caracteres.</p>
         </div>
 
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {error && <p className="text-sm text-red-600">{error}</p>}
 
         <button
           type="submit"
           disabled={isSubmitting}
-          className="rounded-full bg-violet-500/15 px-4 py-2 text-sm font-medium text-violet-300 hover:bg-violet-500/25 disabled:opacity-50"
+          className="rounded-full bg-[#008DF5]/15 px-4 py-2 text-sm font-medium text-[#0068F5] hover:bg-[#008DF5]/25 disabled:opacity-50"
         >
           {isSubmitting ? 'Criando conta...' : 'Criar conta'}
         </button>
