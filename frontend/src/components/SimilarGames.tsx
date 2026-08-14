@@ -13,15 +13,15 @@ export function SimilarGames({ games }: SimilarGamesProps) {
 
   return (
     <div>
-      <h2 className="text-lg font-medium text-neutral-200">Jogos parecidos</h2>
+      <h2 className="text-lg font-medium text-neutral-800">Jogos parecidos</h2>
       <div className="mt-3 flex gap-4 overflow-x-auto pb-2">
         {games.map((game) => (
           <Link
             key={game.id}
             to={`/jogos/${game.slug}`}
-            className="group w-32 shrink-0 overflow-hidden rounded-lg bg-neutral-900 ring-1 ring-neutral-800 transition hover:ring-neutral-600"
+            className="group w-32 shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-neutral-200 transition hover:ring-neutral-300"
           >
-            <div className="aspect-[2/3] w-full overflow-hidden bg-neutral-800">
+            <div className="aspect-[2/3] w-full overflow-hidden bg-neutral-100">
               {game.coverUrl && (
                 <img
                   src={game.coverUrl}
@@ -32,9 +32,9 @@ export function SimilarGames({ games }: SimilarGamesProps) {
               )}
             </div>
             <div className="p-2">
-              <p className="line-clamp-2 text-xs font-medium text-neutral-200">{game.name}</p>
+              <p className="line-clamp-2 text-xs font-medium text-neutral-800">{game.name}</p>
               {game.lowestPrice && (
-                <p className="mt-1 text-xs font-semibold text-emerald-400">
+                <p className="mt-1 text-xs font-semibold text-[#0068F5]">
                   {formatPrice(game.lowestPrice.price, game.lowestPrice.currency)}
                 </p>
               )}

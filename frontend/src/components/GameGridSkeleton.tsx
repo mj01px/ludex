@@ -1,10 +1,10 @@
 function GameCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-xl bg-neutral-900 ring-1 ring-neutral-800">
-      <div className="aspect-[2/3] w-full animate-pulse bg-neutral-800" />
+    <div className="overflow-hidden rounded-xl bg-white ring-1 ring-neutral-200">
+      <div className="aspect-[2/3] w-full animate-pulse bg-neutral-100" />
       <div className="space-y-2 p-3">
-        <div className="h-4 w-3/4 animate-pulse rounded bg-neutral-800" />
-        <div className="h-3 w-1/2 animate-pulse rounded bg-neutral-800" />
+        <div className="h-4 w-3/4 animate-pulse rounded bg-neutral-100" />
+        <div className="h-3 w-1/2 animate-pulse rounded bg-neutral-100" />
       </div>
     </div>
   );

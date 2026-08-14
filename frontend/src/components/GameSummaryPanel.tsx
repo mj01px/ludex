@@ -27,7 +27,7 @@ export function GameSummaryPanel({ game }: GameSummaryPanelProps) {
           {facts.map((fact) => (
             <div key={fact.label} className="contents">
               <dt className="text-neutral-500">{fact.label}</dt>
-              <dd className="text-neutral-200">{fact.value}</dd>
+              <dd className="text-neutral-800">{fact.value}</dd>
             </div>
           ))}
         </dl>
@@ -37,7 +37,7 @@ export function GameSummaryPanel({ game }: GameSummaryPanelProps) {
         <div className="flex gap-6">
           {game.players.recent !== null && (
             <div>
-              <div className="text-xl font-semibold text-neutral-100">
+              <div className="text-xl font-semibold text-neutral-900">
                 {formatPlayerCount(game.players.recent)}
               </div>
               <div className="text-xs text-neutral-500">jogando agora</div>
@@ -45,7 +45,7 @@ export function GameSummaryPanel({ game }: GameSummaryPanelProps) {
           )}
           {game.players.peak !== null && (
             <div>
-              <div className="text-xl font-semibold text-neutral-100">{formatPlayerCount(game.players.peak)}</div>
+              <div className="text-xl font-semibold text-neutral-900">{formatPlayerCount(game.players.peak)}</div>
               <div className="text-xs text-neutral-500">pico de jogadores</div>
             </div>
           )}
@@ -55,7 +55,7 @@ export function GameSummaryPanel({ game }: GameSummaryPanelProps) {
       {game.tags.length > 0 && (
         <div className="flex flex-wrap gap-1.5 sm:col-span-2">
           {game.tags.map((tag) => (
-            <span key={tag} className="rounded-full bg-neutral-800 px-2.5 py-1 text-xs text-neutral-300">
+            <span key={tag} className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-700">
               {tag}
             </span>
           ))}

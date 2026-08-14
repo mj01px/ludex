@@ -29,7 +29,7 @@ export function CatalogPage() {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Catálogo</h1>
-        <p className="mt-1 text-sm text-neutral-400">
+        <p className="mt-1 text-sm text-neutral-500">
           Compare preços entre Steam, Epic, Nuuvem e GOG antes de comprar.
         </p>
       </div>
@@ -39,7 +39,7 @@ export function CatalogPage() {
         value={searchInput}
         onChange={(event) => setSearchInput(event.target.value)}
         placeholder="Buscar por nome..."
-        className="w-full max-w-sm rounded-lg border border-neutral-800 bg-neutral-900 px-4 py-2 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-violet-500 focus:outline-none"
+        className="w-full max-w-sm rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#0068F5] focus:outline-none"
       />
 
       {isLoading ? (

@@ -1,11 +1,11 @@
 const RATING_BADGE_CLASSES: { match: RegExp; className: string }[] = [
-  { match: /steam/i, className: 'bg-sky-500/15 text-sky-300' },
-  { match: /opencritic/i, className: 'bg-teal-500/15 text-teal-300' },
-  { match: /metascore|metacritic critic/i, className: 'bg-amber-500/15 text-amber-300' },
-  { match: /metacritic user/i, className: 'bg-orange-500/15 text-orange-300' },
+  { match: /steam/i, className: 'bg-sky-100 text-sky-700' },
+  { match: /opencritic/i, className: 'bg-teal-100 text-teal-700' },
+  { match: /metascore|metacritic critic/i, className: 'bg-amber-100 text-amber-700' },
+  { match: /metacritic user/i, className: 'bg-orange-100 text-orange-700' },
 ];
 
-const DEFAULT_RATING_BADGE_CLASS = 'bg-neutral-500/15 text-neutral-300';
+const DEFAULT_RATING_BADGE_CLASS = 'bg-neutral-200 text-neutral-700';
 
 export function ratingBadgeClass(source: string): string {
   return RATING_BADGE_CLASSES.find((entry) => entry.match.test(source))?.className ?? DEFAULT_RATING_BADGE_CLASS;

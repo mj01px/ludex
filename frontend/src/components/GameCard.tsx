@@ -11,9 +11,9 @@ export function GameCard({ game }: GameCardProps) {
   return (
     <Link
       to={`/jogos/${game.slug}`}
-      className="group flex flex-col overflow-hidden rounded-xl bg-neutral-900 ring-1 ring-neutral-800 transition hover:ring-neutral-600"
+      className="group flex flex-col overflow-hidden rounded-xl bg-white ring-1 ring-neutral-200 transition hover:ring-neutral-300 hover:shadow-lg"
     >
-      <div className="aspect-[2/3] w-full overflow-hidden bg-neutral-800">
+      <div className="aspect-[2/3] w-full overflow-hidden bg-neutral-100">
         {game.coverUrl && (
           <img
             src={game.coverUrl}
@@ -24,10 +24,10 @@ export function GameCard({ game }: GameCardProps) {
         )}
       </div>
       <div className="flex flex-1 flex-col gap-2 p-3">
-        <h3 className="line-clamp-2 text-sm font-medium text-neutral-100">{game.name}</h3>
+        <h3 className="line-clamp-2 text-sm font-medium text-neutral-900">{game.name}</h3>
         <div className="flex flex-wrap gap-1">
           {game.genres.slice(0, 2).map((genre) => (
-            <span key={genre} className="rounded-full bg-neutral-800 px-2 py-0.5 text-[11px] text-neutral-400">
+            <span key={genre} className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-600">
               {genre}
             </span>
           ))}
@@ -40,7 +40,7 @@ export function GameCard({ game }: GameCardProps) {
               >
                 {STORE_META[game.lowestPrice.store].label}
               </span>
-              <span className="text-sm font-semibold text-emerald-400">
+              <span className="text-sm font-semibold text-[#0068F5]">
                 {formatPrice(game.lowestPrice.price, game.lowestPrice.currency)}
               </span>
             </div>

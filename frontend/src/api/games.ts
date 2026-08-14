@@ -40,3 +40,14 @@ export function lookupGames(title: string, limit = 15): Promise<ApiResponse<Game
 export function ingestGameByItadId(itadId: string): Promise<ApiResponse<GameDetail>> {
   return api.post<ApiResponse<GameDetail>>('/api/v1/games', { itadId });
 }
+
+export function setLudexPrice(slug: string, price: number, currency = 'BRL'): Promise<ApiResponse<GameDetail>> {
+  return api.put<ApiResponse<GameDetail>>(`/api/v1/games/${encodeURIComponent(slug)}/ludex-price`, {
+    price,
+    currency,
+  });
+}
+
+export function removeLudexPrice(slug: string): Promise<ApiResponse<GameDetail>> {
+  return api.delete<ApiResponse<GameDetail>>(`/api/v1/games/${encodeURIComponent(slug)}/ludex-price`);
+}

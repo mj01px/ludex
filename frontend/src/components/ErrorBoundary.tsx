@@ -22,9 +22,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-svh flex-col items-center justify-center gap-3 bg-neutral-950 text-center text-neutral-100">
+        <div className="flex min-h-svh flex-col items-center justify-center gap-3 bg-white text-center text-neutral-900">
           <h1 className="text-2xl font-semibold">Algo deu errado</h1>
-          <p className="text-neutral-400">Recarregue a página pra tentar de novo.</p>
+          <p className="text-neutral-500">Recarregue a página pra tentar de novo.</p>
         </div>
       );
     }

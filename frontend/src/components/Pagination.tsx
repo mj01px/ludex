@@ -10,12 +10,12 @@ export function Pagination({ meta, onPageChange, isFetching }: PaginationProps) 
   const totalPages = Math.max(1, Math.ceil(meta.total / meta.perPage));
 
   return (
-    <div className="flex items-center justify-center gap-3 pt-2 text-sm text-neutral-400">
+    <div className="flex items-center justify-center gap-3 pt-2 text-sm text-neutral-500">
       <button
         type="button"
         disabled={meta.page === 0}
         onClick={() => onPageChange(meta.page - 1)}
-        className="rounded-full px-3 py-1 ring-1 ring-neutral-800 transition hover:ring-neutral-600 disabled:opacity-40 disabled:hover:ring-neutral-800"
+        className="rounded-full px-3 py-1 ring-1 ring-neutral-300 transition hover:ring-neutral-400 disabled:opacity-40 disabled:hover:ring-neutral-300"
       >
         Anterior
       </button>
@@ -27,7 +27,7 @@ export function Pagination({ meta, onPageChange, isFetching }: PaginationProps) 
         type="button"
         disabled={!meta.hasMore}
         onClick={() => onPageChange(meta.page + 1)}
-        className="rounded-full px-3 py-1 ring-1 ring-neutral-800 transition hover:ring-neutral-600 disabled:opacity-40 disabled:hover:ring-neutral-800"
+        className="rounded-full px-3 py-1 ring-1 ring-neutral-300 transition hover:ring-neutral-400 disabled:opacity-40 disabled:hover:ring-neutral-300"
       >
         Próxima
       </button>
