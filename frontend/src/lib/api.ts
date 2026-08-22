@@ -1,6 +1,6 @@
 import type { ApiErrorBody } from '../types/game';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080';
+const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8081';
 
 export class ApiError extends Error {
   status: number;
@@ -36,10 +36,14 @@ async function toApiError(response: Response): Promise<ApiError> {
 }
 
 async function parseBody<T>(response: Response): Promise<T> {
-  if (response.status === 204) {
+  // Not every success carries a body: 204 from logout, 202 from resend-code.
+  // Reading as text first avoids `response.json()` throwing on an empty body,
+  // which used to surface as a failure on endpoints that worked fine.
+  if (response.status === 204 || response.status === 205) {
     return undefined as T;
   }
-  return response.json() as Promise<T>;
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 async function request<T>(path: string, init?: RequestInit, isRetry = false): Promise<T> {
