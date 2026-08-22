@@ -4,6 +4,8 @@ import {
   logout as logoutRequest,
   register as registerRequest,
   refresh as refreshRequest,
+  resendCode as resendCodeRequest,
+  verifyEmail as verifyEmailRequest,
 } from '../api/auth';
 import { registerAuthAccessor } from '../lib/api';
 import { clearStoredRefreshToken, getStoredRefreshToken, setStoredRefreshToken } from '../lib/authStorage';
@@ -72,13 +74,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [applyTokens],
   );
 
-  const register = useCallback(
-    async (email: string, password: string, displayName: string) => {
-      const response = await registerRequest(email, password, displayName);
+  const register = useCallback(async (email: string, password: string, displayName: string) => {
+    const response = await registerRequest(email, password, displayName);
+    return response.data;
+  }, []);
+
+  const verifyEmail = useCallback(
+    async (email: string, code: string) => {
+      const response = await verifyEmailRequest(email, code);
       applyTokens(response.data);
     },
     [applyTokens],
   );
+
+  const resendCode = useCallback(async (email: string) => {
+    await resendCodeRequest(email);
+  }, []);
 
   const logout = useCallback(async () => {
     const storedRefreshToken = getStoredRefreshToken();
@@ -89,8 +100,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearAuth]);
 
   const value = useMemo(
-    () => ({ user, isLoading, login, register, logout }),
-    [user, isLoading, login, register, logout],
+    () => ({ user, isLoading, login, register, verifyEmail, resendCode, logout }),
+    [user, isLoading, login, register, verifyEmail, resendCode, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

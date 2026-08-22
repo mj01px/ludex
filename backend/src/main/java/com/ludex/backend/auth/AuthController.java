@@ -4,7 +4,10 @@ import com.ludex.backend.auth.dto.AuthResponseDto;
 import com.ludex.backend.auth.dto.LoginRequest;
 import com.ludex.backend.auth.dto.RefreshRequest;
 import com.ludex.backend.auth.dto.RegisterRequest;
+import com.ludex.backend.auth.dto.RegistrationResultDto;
+import com.ludex.backend.auth.dto.ResendCodeRequest;
 import com.ludex.backend.auth.dto.UserDto;
+import com.ludex.backend.auth.dto.VerifyEmailRequest;
 import com.ludex.backend.common.web.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -28,9 +31,22 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<AuthResponseDto> register(@Valid @RequestBody RegisterRequest request) {
-        return ApiResponse.of(authService.register(request.email(), request.password(), request.displayName()));
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public ApiResponse<RegistrationResultDto> register(@Valid @RequestBody RegisterRequest request) {
+        authService.register(request.email(), request.password(), request.displayName());
+        return ApiResponse.of(RegistrationResultDto.verificationRequired(request.email()));
+    }
+
+    @PostMapping("/verify-email")
+    public ApiResponse<AuthResponseDto> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
+        return ApiResponse.of(authService.verifyEmail(request.email(), request.code()));
+    }
+
+    @PostMapping("/resend-code")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public ResponseEntity<Void> resendCode(@Valid @RequestBody ResendCodeRequest request) {
+        authService.resendCode(request.email());
+        return ResponseEntity.accepted().build();
     }
 
     @PostMapping("/login")

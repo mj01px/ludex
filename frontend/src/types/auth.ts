@@ -12,3 +12,8 @@ export interface AuthTokens {
   expiresInMs: number;
   user: AuthUser;
 }
+
+export interface RegistrationResult {
+  status: 'VERIFICATION_REQUIRED';
+  email: string;
+}

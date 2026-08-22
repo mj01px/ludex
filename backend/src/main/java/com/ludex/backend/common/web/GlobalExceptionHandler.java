@@ -1,8 +1,10 @@
 package com.ludex.backend.common.web;
 
 import com.ludex.backend.auth.EmailAlreadyInUseException;
+import com.ludex.backend.auth.EmailNotVerifiedException;
 import com.ludex.backend.auth.InvalidCredentialsException;
 import com.ludex.backend.auth.InvalidRefreshTokenException;
+import com.ludex.backend.auth.InvalidVerificationCodeException;
 import com.ludex.backend.ingestion.GameNotFoundOnItadException;
 import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import jakarta.persistence.EntityNotFoundException;
@@ -51,6 +53,18 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public ErrorResponse handleInvalidCredentials(RuntimeException ex) {
         return ErrorResponse.of("INVALID_CREDENTIALS", ex.getMessage());
+    }
+
+    @ExceptionHandler(EmailNotVerifiedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ErrorResponse handleEmailNotVerified(EmailNotVerifiedException ex) {
+        return ErrorResponse.of("EMAIL_NOT_VERIFIED", "Confirm your email to continue.");
+    }
+
+    @ExceptionHandler(InvalidVerificationCodeException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleInvalidVerificationCode(InvalidVerificationCodeException ex) {
+        return ErrorResponse.of("INVALID_VERIFICATION_CODE", ex.getMessage());
     }
 
     @ExceptionHandler(RequestNotPermitted.class)

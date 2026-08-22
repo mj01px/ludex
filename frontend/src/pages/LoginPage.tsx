@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { ApiError } from '../lib/api';
+import { messageFor } from '../lib/authMessages';
+import { setPendingVerificationEmail } from '../lib/authStorage';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -24,28 +26,36 @@ export function LoginPage() {
       await login(email, password);
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Não foi possível entrar.');
+      // Credentials are valid but the email isn't confirmed yet — route to the
+      // verification step. The backend has already reissued a fresh code at this
+      // point, so any code from an earlier attempt is now void.
+      if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
+        setPendingVerificationEmail(email);
+        navigate('/verificar-email', { state: { email } });
+        return;
+      }
+      setError(messageFor(err, 'Não foi possível entrar.'));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center bg-neutral-50 px-4 py-12 text-neutral-900">
+    <div className="flex min-h-svh flex-col items-center justify-center overflow-x-hidden bg-white px-4 py-12 text-neutral-900">
       <main className="w-full max-w-md">
         {/* Logo */}
-        <Link to="/" className="mb-10 flex justify-center">
-          <img src="/logos/ludex-black.png" alt="Ludex" className="h-10 w-auto" />
+        <Link to="/" className="mb-8 flex justify-center">
+          <img src="/logos/ludex-black.png" alt="Ludex" className="h-9 w-auto" />
         </Link>
 
         {/* Card */}
         <form
           onSubmit={handleSubmit}
-          className="rounded-2xl border border-neutral-200 bg-white p-8 shadow-[0_10px_40px_rgba(0,0,0,.04)]"
+          className="rounded-3xl border border-neutral-100 bg-white p-8 shadow-[0_20px_60px_rgba(0,0,0,.08)]"
         >
           <div className="flex flex-col gap-5">
             <div>
-              <label htmlFor="email" className="mb-2 block text-[11px] font-bold tracking-widest text-neutral-500">
+              <label htmlFor="email" className="mb-2 block text-[11px] font-extrabold tracking-widest text-neutral-500">
                 E-MAIL
               </label>
               <input
@@ -56,12 +66,12 @@ export function LoginPage() {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="exemplo@ludex.com"
-                className="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#0068F5] focus:ring-2 focus:ring-[#0068F5]/20 focus:outline-none"
+                className="w-full rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#0068F5] focus:ring-2 focus:ring-[#0068F5]/20 focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-2 block text-[11px] font-bold tracking-widest text-neutral-500">
+              <label htmlFor="password" className="mb-2 block text-[11px] font-extrabold tracking-widest text-neutral-500">
                 SENHA
               </label>
               <div className="relative">
@@ -72,7 +82,7 @@ export function LoginPage() {
                   required
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  className="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2.5 pr-11 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#0068F5] focus:ring-2 focus:ring-[#0068F5]/20 focus:outline-none"
+                  className="w-full rounded-xl border border-neutral-200 bg-white px-4 py-2.5 pr-11 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#0068F5] focus:ring-2 focus:ring-[#0068F5]/20 focus:outline-none"
                 />
                 <button
                   type="button"
@@ -102,7 +112,7 @@ export function LoginPage() {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(event) => setRememberMe(event.target.checked)}
-                  className="h-4 w-4 rounded border-neutral-300 text-[#0068F5] accent-[#0068F5] focus:ring-[#0068F5]"
+                  className="h-4 w-4 rounded border-neutral-300 accent-[#0068F5] focus:ring-[#0068F5]"
                 />
                 Manter conectado
               </label>
@@ -117,10 +127,11 @@ export function LoginPage() {
               </p>
             )}
 
+            {/* Primary action — same pill as the landing hero CTA */}
             <button
               type="submit"
               disabled={isSubmitting}
-              className="mt-1 w-full rounded-lg bg-[#0068F5] py-3 text-sm font-bold text-white transition hover:bg-[#008DF5] disabled:opacity-60"
+              className="mt-1 w-full rounded-full bg-neutral-900 py-3 text-[15px] font-bold text-white transition hover:bg-neutral-800 disabled:opacity-60"
             >
               {isSubmitting ? 'Entrando...' : 'Entrar'}
             </button>

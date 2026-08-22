@@ -28,39 +28,91 @@ public class AuthService {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final EmailVerificationService emailVerificationService;
 
     public AuthService(
             AppUserRepository appUserRepository,
             RefreshTokenRepository refreshTokenRepository,
             RoleRepository roleRepository,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService) {
+            JwtService jwtService,
+            EmailVerificationService emailVerificationService) {
         this.appUserRepository = appUserRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.emailVerificationService = emailVerificationService;
     }
 
+    /**
+     * Creates an unverified account and emails a verification code. No tokens
+     * are issued until the email is confirmed via {@link #verifyEmail}.
+     */
     @Transactional
-    public AuthResponseDto register(String email, String password, String displayName) {
-        if (appUserRepository.findByEmail(email).isPresent()) {
-            throw new EmailAlreadyInUseException("Email already registered: " + email);
+    public void register(String email, String password, String displayName) {
+        var existing = appUserRepository.findByEmail(email);
+        if (existing.isPresent()) {
+            AppUser user = existing.get();
+            // Only a fully verified account is a real conflict. If the previous
+            // attempt left an unverified account (e.g. the user never entered the
+            // code), treat re-registration as idempotent: reissue a fresh code and
+            // let them continue to the verification step instead of erroring.
+            if (user.isEmailVerified()) {
+                throw new EmailAlreadyInUseException("Email already registered: " + email);
+            }
+            emailVerificationService.startVerification(user);
+            return;
         }
         Role defaultRole = roleRepository.findByName(DEFAULT_ROLE_NAME)
                 .orElseThrow(() -> new IllegalStateException("Default role not seeded: " + DEFAULT_ROLE_NAME));
         AppUser user = new AppUser(email, passwordEncoder.encode(password), displayName, defaultRole);
         user = appUserRepository.save(user);
-        return issueTokens(user);
+        emailVerificationService.startVerification(user);
     }
 
+    /**
+     * Signing in with correct credentials on an unverified account reissues the
+     * verification code before refusing the login, so a user whose previous code
+     * expired isn't stranded with no way forward.
+     *
+     * <p>{@code noRollbackFor} is what makes that work: the new code is written
+     * inside this transaction, and without it the exception below would roll the
+     * insert back while the email had already gone out — handing the user a code
+     * that no longer exists in the database.
+     */
     @RateLimiter(name = "login")
-    @Transactional
+    @Transactional(noRollbackFor = EmailNotVerifiedException.class)
     public AuthResponseDto login(String email, String password) {
         AppUser user = appUserRepository.findByEmail(email)
                 .filter(u -> passwordEncoder.matches(password, u.getPasswordHash()))
                 .orElseThrow(() -> new InvalidCredentialsException("Invalid email or password"));
+        if (!user.isEmailVerified()) {
+            emailVerificationService.startVerification(user);
+            throw new EmailNotVerifiedException("Email not verified");
+        }
         return issueTokens(user);
+    }
+
+    /** Confirms a verification code and logs the user in. */
+    @RateLimiter(name = "verifyEmail")
+    @Transactional
+    public AuthResponseDto verifyEmail(String email, String code) {
+        AppUser user = emailVerificationService.verify(email, code);
+        return issueTokens(user);
+    }
+
+    /**
+     * Re-sends a verification code. Always succeeds from the caller's point of
+     * view (no signal about whether the email exists or is already verified),
+     * to avoid account enumeration.
+     */
+    @RateLimiter(name = "resendCode")
+    @Transactional
+    public void resendCode(String email) {
+        appUserRepository.findByEmail(email)
+                .filter(user -> !user.isEmailVerified())
+                .ifPresent(emailVerificationService::startVerification);
     }
 
     @Transactional
