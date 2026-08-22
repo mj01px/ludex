@@ -14,11 +14,15 @@ import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,25 +34,87 @@ public class GameService {
     private final GameRepository gameRepository;
     private final StoreListingRepository storeListingRepository;
     private final GameRatingRepository gameRatingRepository;
+    private final GenreRepository genreRepository;
 
     public GameService(
             GameRepository gameRepository,
             StoreListingRepository storeListingRepository,
-            GameRatingRepository gameRatingRepository) {
+            GameRatingRepository gameRatingRepository,
+            GenreRepository genreRepository) {
         this.gameRepository = gameRepository;
         this.storeListingRepository = storeListingRepository;
         this.gameRatingRepository = gameRatingRepository;
+        this.genreRepository = genreRepository;
     }
 
-    public Page<GameSummaryDto> search(String search, Pageable pageable) {
-        Page<Game> games = (search == null || search.isBlank())
-                ? gameRepository.findAll(pageable)
-                : gameRepository.findByNameContainingIgnoreCase(search, pageable);
+    /**
+     * Lists the catalog, optionally filtered by name and/or genre and ordered by
+     * {@code sort}. Filtering, sorting (including by computed lowest price) and
+     * paging happen in memory: the curated catalog is small, and this keeps a
+     * single readable path instead of an aggregate SQL query per sort option.
+     */
+    public Page<GameSummaryDto> search(String search, String genre, GameSort sort, Pageable pageable) {
+        List<Game> candidates = (search == null || search.isBlank())
+                ? gameRepository.findAllWithGraph()
+                : gameRepository.findByNameContainingIgnoreCase(search);
 
-        List<UUID> gameIds = games.getContent().stream().map(Game::getId).toList();
-        Map<UUID, StoreListing> lowestPriceByGameId = lowestPriceByGameId(gameIds);
+        if (genre != null && !genre.isBlank()) {
+            String wanted = genre.trim();
+            candidates = candidates.stream()
+                    .filter(game -> game.getGenres().stream()
+                            .anyMatch(g -> g.getName().equalsIgnoreCase(wanted)))
+                    .toList();
+        }
 
-        return games.map(game -> toSummaryDto(game, lowestPriceByGameId.get(game.getId())));
+        List<UUID> gameIds = candidates.stream().map(Game::getId).toList();
+        Map<UUID, List<StoreListing>> listingsByGameId = listingsByGameId(gameIds);
+        Map<UUID, StoreListing> lowestPriceByGameId = cheapestPerGame(listingsByGameId, listing -> true);
+
+        List<Game> ordered = candidates.stream()
+                .sorted(comparatorFor(sort, lowestPriceByGameId))
+                .toList();
+
+        int total = ordered.size();
+        int from = Math.min((int) pageable.getOffset(), total);
+        int to = Math.min(from + pageable.getPageSize(), total);
+        List<GameSummaryDto> pageContent = ordered.subList(from, to).stream()
+                .map(game -> toSummaryDto(
+                        game,
+                        lowestPriceByGameId.get(game.getId()),
+                        listingsByGameId.getOrDefault(game.getId(), List.of())))
+                .toList();
+
+        return new PageImpl<>(pageContent, pageable, total);
+    }
+
+    /** Distinct genre names, alphabetically — powers the catalog filter. */
+    public List<String> listGenres() {
+        return genreRepository.findAllByOrderByNameAsc().stream().map(Genre::getName).toList();
+    }
+
+    private Comparator<Game> comparatorFor(GameSort sort, Map<UUID, StoreListing> lowestPriceByGameId) {
+        Comparator<Game> byName = Comparator.comparing(Game::getName, String.CASE_INSENSITIVE_ORDER);
+        // Games without a price sort last for every price/recency option, so the
+        // "interesting" rows are never buried under blanks.
+        Comparator<Game> byPriceAsc = Comparator.comparing(
+                (Game game) -> priceOf(game, lowestPriceByGameId), Comparator.nullsLast(Comparator.naturalOrder()));
+        Comparator<Game> byPriceDesc = Comparator.comparing(
+                (Game game) -> priceOf(game, lowestPriceByGameId), Comparator.nullsLast(Comparator.reverseOrder()));
+        Comparator<Game> byRecent = Comparator.comparing(
+                Game::getReleaseDate, Comparator.nullsLast(Comparator.reverseOrder()));
+
+        return switch (sort) {
+            case NAME_ASC -> byName;
+            case NAME_DESC -> byName.reversed();
+            case PRICE_ASC -> byPriceAsc.thenComparing(byName);
+            case PRICE_DESC -> byPriceDesc.thenComparing(byName);
+            case RECENT -> byRecent.thenComparing(byName);
+        };
+    }
+
+    private BigDecimal priceOf(Game game, Map<UUID, StoreListing> lowestPriceByGameId) {
+        StoreListing listing = lowestPriceByGameId.get(game.getId());
+        return listing == null ? null : listing.getCurrentPrice();
     }
 
     public GameDetailDto getBySlug(String slug) {
@@ -95,7 +161,7 @@ public class GameService {
 
         List<Game> similar = gameRepository.findSimilarByGenres(game.getId(), limit);
         List<UUID> gameIds = similar.stream().map(Game::getId).toList();
-        Map<UUID, StoreListing> lowestPriceByGameId = lowestPriceByGameId(gameIds);
+        Map<UUID, StoreListing> lowestPriceByGameId = cheapestPerGame(listingsByGameId(gameIds), listing -> true);
 
         return similar.stream()
                 .map(g -> new GameRecommendationDto(
@@ -107,23 +173,37 @@ public class GameService {
                 .toList();
     }
 
-    private Map<UUID, StoreListing> lowestPriceByGameId(List<UUID> gameIds) {
+    /**
+     * Every priced listing for these games, in one query. The admin pricing table
+     * needs the market low and Ludex's own price per row, so the page derives all
+     * of them from this instead of fetching a detail per game.
+     */
+    private Map<UUID, List<StoreListing>> listingsByGameId(List<UUID> gameIds) {
         if (gameIds.isEmpty()) {
             return Map.of();
         }
-        Comparator<StoreListing> byPrice = Comparator.comparing(
-                StoreListing::getCurrentPrice, Comparator.nullsLast(Comparator.naturalOrder()));
-
         return storeListingRepository.findByGameIdInAndAvailableTrue(gameIds).stream()
                 .filter(listing -> listing.getCurrentPrice() != null)
-                .collect(Collectors.groupingBy(
-                        listing -> listing.getGame().getId(),
-                        Collectors.collectingAndThen(
-                                Collectors.minBy(byPrice),
-                                optional -> optional.orElse(null))));
+                .collect(Collectors.groupingBy(listing -> listing.getGame().getId()));
     }
 
-    private GameSummaryDto toSummaryDto(Game game, StoreListing lowest) {
+    private Map<UUID, StoreListing> cheapestPerGame(
+            Map<UUID, List<StoreListing>> listingsByGameId, Predicate<StoreListing> filter) {
+        Map<UUID, StoreListing> cheapest = new HashMap<>();
+        listingsByGameId.forEach((gameId, listings) -> cheapestOf(listings, filter)
+                .ifPresent(listing -> cheapest.put(gameId, listing)));
+        return cheapest;
+    }
+
+    private static Optional<StoreListing> cheapestOf(
+            List<StoreListing> listings, Predicate<StoreListing> filter) {
+        return listings.stream().filter(filter).min(Comparator.comparing(StoreListing::getCurrentPrice));
+    }
+
+    private GameSummaryDto toSummaryDto(Game game, StoreListing lowest, List<StoreListing> listings) {
+        StoreListing lowestMarket = cheapestOf(listings, l -> l.getStore() != Store.LUDEX).orElse(null);
+        StoreListing ludex = listings.stream().filter(l -> l.getStore() == Store.LUDEX).findFirst().orElse(null);
+
         return new GameSummaryDto(
                 game.getId(),
                 game.getSlug(),
@@ -131,7 +211,9 @@ public class GameService {
                 game.getCoverUrl(),
                 sortedNames(game.getGenres().stream().map(g -> g.getName())),
                 sortedNames(game.getPlatforms().stream().map(p -> p.getName())),
-                toPriceDto(lowest));
+                toPriceDto(lowest),
+                toPriceDto(lowestMarket),
+                toPriceDto(ludex));
     }
 
     private PriceDto toPriceDto(StoreListing listing) {

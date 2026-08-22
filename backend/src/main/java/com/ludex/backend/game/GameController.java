@@ -12,7 +12,6 @@ import com.ludex.backend.ingestion.GameIngestionService;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -40,11 +39,20 @@ public class GameController {
     @GetMapping
     public PagedResponse<GameSummaryDto> list(
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) String genre,
+            @RequestParam(defaultValue = "name_asc") String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int perPage) {
         int size = Math.min(Math.max(perPage, 1), MAX_PER_PAGE);
-        var pageable = PageRequest.of(Math.max(page, 0), size, Sort.by("name").ascending());
-        return PagedResponse.of(gameService.search(search, pageable));
+        // Ordering is applied in the service (it needs the computed lowest price),
+        // so the pageable itself carries no Sort.
+        var pageable = PageRequest.of(Math.max(page, 0), size);
+        return PagedResponse.of(gameService.search(search, genre, GameSort.from(sort), pageable));
+    }
+
+    @GetMapping("/genres")
+    public ApiResponse<List<String>> genres() {
+        return ApiResponse.of(gameService.listGenres());
     }
 
     @GetMapping("/{slug}")

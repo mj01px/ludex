@@ -19,6 +19,17 @@ public interface GameRepository extends JpaRepository<Game, UUID> {
     @EntityGraph(attributePaths = {"genres", "platforms"})
     Page<Game> findByNameContainingIgnoreCase(String name, Pageable pageable);
 
+    // List variants used by the catalog, which filters (by genre) and sorts
+    // (including by computed lowest price) in memory before paging — the curated
+    // catalog is small enough that this stays cheaper and simpler than an
+    // aggregate SQL sort.
+    @EntityGraph(attributePaths = {"genres", "platforms"})
+    @Query("SELECT g FROM Game g")
+    List<Game> findAllWithGraph();
+
+    @EntityGraph(attributePaths = {"genres", "platforms"})
+    List<Game> findByNameContainingIgnoreCase(String name);
+
     @EntityGraph(attributePaths = {"genres", "platforms"})
     Optional<Game> findBySlug(String slug);
 
@@ -28,8 +39,7 @@ public interface GameRepository extends JpaRepository<Game, UUID> {
 
     List<Game> findByItadIdIsNotNull();
 
-    @Query("SELECT g.itadId FROM Game g WHERE g.itadId IN :itadIds")
-    List<UUID> findItadIdsIn(@Param("itadIds") List<UUID> itadIds);
+    List<Game> findByItadIdIn(List<UUID> itadIds);
 
     @Query(
             value = """

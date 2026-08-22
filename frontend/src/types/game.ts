@@ -14,6 +14,10 @@ export interface GameSummary {
   genres: string[];
   platforms: string[];
   lowestPrice: Price | null;
+  /** Cheapest listing excluding Ludex's own — what Ludex prices against. */
+  lowestMarketPrice: Price | null;
+  /** Ludex's own price, when one is set. */
+  ludexPrice: Price | null;
 }
 
 export interface StoreListing {
@@ -71,6 +75,8 @@ export interface GameLookupResult {
   title: string;
   coverUrl: string | null;
   alreadyInCatalog: boolean;
+  /** Catalog slug when already in, so the result can link to its page. */
+  slug: string | null;
 }
 
 export interface PageMeta {

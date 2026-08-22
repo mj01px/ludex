@@ -10,5 +10,9 @@ public record GameSummaryDto(
         String coverUrl,
         List<String> genres,
         List<String> platforms,
-        PriceDto lowestPrice) {
+        PriceDto lowestPrice,
+        /** Cheapest listing excluding Ludex's own — what Ludex prices against. */
+        PriceDto lowestMarketPrice,
+        /** Ludex's own price, when one is set. */
+        PriceDto ludexPrice) {
 }

@@ -8,8 +8,12 @@ import type {
   PagedResponse,
 } from '../types/game';
 
+export type GameSort = 'name_asc' | 'name_desc' | 'price_asc' | 'price_desc' | 'recent';
+
 export interface ListGamesParams {
   search?: string;
+  genre?: string;
+  sort?: GameSort;
   page?: number;
   perPage?: number;
 }
@@ -17,11 +21,17 @@ export interface ListGamesParams {
 export function listGames(params: ListGamesParams = {}): Promise<PagedResponse<GameSummary>> {
   const query = new URLSearchParams();
   if (params.search) query.set('search', params.search);
+  if (params.genre) query.set('genre', params.genre);
+  if (params.sort) query.set('sort', params.sort);
   if (params.page !== undefined) query.set('page', String(params.page));
   if (params.perPage !== undefined) query.set('perPage', String(params.perPage));
 
   const qs = query.toString();
   return api.get<PagedResponse<GameSummary>>(`/api/v1/games${qs ? `?${qs}` : ''}`);
+}
+
+export function listGenres(): Promise<ApiResponse<string[]>> {
+  return api.get<ApiResponse<string[]>>('/api/v1/games/genres');
 }
 
 export function getGame(slug: string): Promise<ApiResponse<GameDetail>> {

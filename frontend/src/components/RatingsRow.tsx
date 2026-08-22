@@ -1,26 +1,41 @@
-import { formatScore, ratingBadgeClass } from '../lib/ratings';
-import type { Rating } from '../types/game';
+import { formatPlayerCount, formatScore, ratingLabel } from '../lib/ratings';
+import type { PlayerStats, Rating } from '../types/game';
 
 interface RatingsRowProps {
   ratings: Rating[];
+  players?: PlayerStats | null;
 }
 
-export function RatingsRow({ ratings }: RatingsRowProps) {
+/**
+ * Compact score strip under the game title: review scores, then live player
+ * counts after a divider. Deliberately not a full-width band — on this page the
+ * price comparison is the subject, and scores are supporting evidence.
+ */
+export function RatingsRow({ ratings, players }: RatingsRowProps) {
   const scored = ratings.filter((rating) => rating.score !== null);
-  if (scored.length === 0) {
+  const playerCells = [
+    players?.recent != null ? { key: 'recent', value: players.recent, caption: 'jogando agora' } : null,
+  ].filter((cell) => cell !== null);
+
+  if (scored.length === 0 && playerCells.length === 0) {
     return null;
   }
 
   return (
-    <div className="flex flex-wrap gap-3">
+    // w-fit keeps the top rule as wide as the scores themselves, instead of
+    // stretching across the page now that nothing sits to the right of it.
+    <div className="mt-6 flex w-fit max-w-full flex-wrap items-start gap-x-7 gap-y-4 border-t border-neutral-200 pt-5">
       {scored.map((rating) => {
-        const badge = (
+        const body = (
           <>
-            <span className="text-lg font-semibold">{formatScore(rating.score as number)}</span>
-            <span className="text-[11px] leading-tight opacity-80">{rating.source}</span>
+            <div className="text-[26px] leading-none font-extrabold tracking-[-0.8px] text-neutral-900">
+              {formatScore(rating.score as number)}
+            </div>
+            <div className="mt-1 text-[10px] font-bold tracking-[1.4px] text-neutral-400 uppercase">
+              {ratingLabel(rating.source)}
+            </div>
           </>
         );
-        const className = `flex flex-col items-center rounded-lg px-4 py-2 ${ratingBadgeClass(rating.source)}`;
 
         return rating.url ? (
           <a
@@ -28,16 +43,27 @@ export function RatingsRow({ ratings }: RatingsRowProps) {
             href={rating.url}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${className} transition hover:brightness-110`}
+            className="text-center transition hover:opacity-70"
           >
-            {badge}
+            {body}
           </a>
         ) : (
-          <div key={rating.source} className={className}>
-            {badge}
+          <div key={rating.source} className="text-center">
+            {body}
           </div>
         );
       })}
+
+      {scored.length > 0 && playerCells.length > 0 && <div className="hidden w-px self-stretch bg-neutral-200 sm:block" />}
+
+      {playerCells.map((cell) => (
+        <div key={cell.key} className="text-center">
+          <div className="text-[26px] leading-none font-extrabold tracking-[-0.8px] text-neutral-900">
+            {formatPlayerCount(cell.value)}
+          </div>
+          <div className="mt-1 text-[10px] font-bold tracking-[1.4px] text-neutral-400 uppercase">{cell.caption}</div>
+        </div>
+      ))}
     </div>
   );
 }

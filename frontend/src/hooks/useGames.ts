@@ -4,6 +4,7 @@ import {
   getSimilarGames,
   ingestGameByItadId,
   listGames,
+  listGenres,
   lookupGames,
   removeLudexPrice,
   setLudexPrice,
@@ -15,6 +16,14 @@ export function useGamesQuery(params: ListGamesParams) {
     queryKey: ['games', params],
     queryFn: () => listGames(params),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useGenresQuery() {
+  return useQuery({
+    queryKey: ['games', 'genres'],
+    queryFn: () => listGenres(),
+    staleTime: 10 * 60 * 1000,
   });
 }
 
@@ -68,8 +77,15 @@ export function useSetLudexPriceMutation(slug: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (price: number) => setLudexPrice(slug, price),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['game', slug] });
+    // Awaiting the refetch keeps the mutation pending until the new price is in
+    // hand, so the row's Save button goes straight from "Salvando" to gone
+    // instead of flashing back to "Salvar". The listing matters as much as the
+    // detail here: the admin pricing table reads the Ludex price off the list.
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['game', slug] }),
+        queryClient.invalidateQueries({ queryKey: ['games'] }),
+      ]);
     },
   });
 }
@@ -78,8 +94,11 @@ export function useRemoveLudexPriceMutation(slug: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => removeLudexPrice(slug),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['game', slug] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['game', slug] }),
+        queryClient.invalidateQueries({ queryKey: ['games'] }),
+      ]);
     },
   });
 }
