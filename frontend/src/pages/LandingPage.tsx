@@ -495,11 +495,6 @@ export function LandingPage() {
           </div>
         </div>
       </footer>
-
-      <style>{`
-        @keyframes marqx { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-        @keyframes shine { to { background-position: -200% center; } }
-      `}</style>
     </div>
   );
 }

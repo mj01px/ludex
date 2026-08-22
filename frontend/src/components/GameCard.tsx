@@ -7,47 +7,53 @@ interface GameCardProps {
   game: GameSummary;
 }
 
+/**
+ * Poster-style catalog card, matching the landing hero cards: full-bleed cover
+ * art, a dark bottom scrim, the lowest price as a cyan pill, and the genre +
+ * title anchored at the bottom. Lifts on hover like the landing's step cards.
+ */
 export function GameCard({ game }: GameCardProps) {
+  const lowest = game.lowestPrice;
+
   return (
     <Link
       to={`/jogos/${game.slug}`}
-      className="group flex flex-col overflow-hidden rounded-xl bg-white ring-1 ring-neutral-200 transition hover:ring-neutral-300 hover:shadow-lg"
+      className="group relative block aspect-[2/3] overflow-hidden rounded-2xl bg-gradient-to-br from-neutral-700 to-neutral-950 shadow-[0_12px_36px_rgba(0,0,0,.12)] ring-1 ring-black/5 transition duration-300 will-change-transform hover:-translate-y-2 hover:shadow-[0_24px_60px_rgba(0,0,0,.22)]"
     >
-      <div className="aspect-[2/3] w-full overflow-hidden bg-neutral-100">
-        {game.coverUrl && (
-          <img
-            src={game.coverUrl}
-            alt={game.name}
-            loading="lazy"
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-          />
+      {game.coverUrl && (
+        <img
+          src={game.coverUrl}
+          alt={game.name}
+          loading="lazy"
+          draggable={false}
+          className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+        />
+      )}
+
+      {/* Bottom scrim so the title stays legible over any cover art. */}
+      <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
+
+      {/* Lowest price — cyan pill, same accent as the landing hero. */}
+      {lowest ? (
+        <span className="absolute top-3 right-3 rounded-full bg-[#00E8F5] px-2.5 py-0.5 text-[11px] font-extrabold text-neutral-900 shadow-sm">
+          {formatPrice(lowest.price, lowest.currency)}
+        </span>
+      ) : (
+        <span className="absolute top-3 right-3 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-white/80 backdrop-blur-sm">
+          sem preço
+        </span>
+      )}
+
+      <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1.5 p-4">
+        <p className="text-[10px] font-semibold tracking-widest text-white/70 uppercase">
+          {game.genres[0] ?? 'Jogo'}
+        </p>
+        <h3 className="line-clamp-2 text-[15px] leading-tight font-extrabold text-white">{game.name}</h3>
+        {lowest && (
+          <span className="mt-0.5 w-fit rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white/90 backdrop-blur-sm">
+            {STORE_META[lowest.store].label}
+          </span>
         )}
-      </div>
-      <div className="flex flex-1 flex-col gap-2 p-3">
-        <h3 className="line-clamp-2 text-sm font-medium text-neutral-900">{game.name}</h3>
-        <div className="flex flex-wrap gap-1">
-          {game.genres.slice(0, 2).map((genre) => (
-            <span key={genre} className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-600">
-              {genre}
-            </span>
-          ))}
-        </div>
-        <div className="mt-auto pt-1">
-          {game.lowestPrice ? (
-            <div className="flex items-center justify-between gap-2">
-              <span
-                className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${STORE_META[game.lowestPrice.store].badgeClass}`}
-              >
-                {STORE_META[game.lowestPrice.store].label}
-              </span>
-              <span className="text-sm font-semibold text-[#0068F5]">
-                {formatPrice(game.lowestPrice.price, game.lowestPrice.currency)}
-              </span>
-            </div>
-          ) : (
-            <span className="text-xs text-neutral-500">Preço não disponível</span>
-          )}
-        </div>
       </div>
     </Link>
   );
