@@ -4,6 +4,9 @@ import com.ludex.backend.game.Game;
 import com.ludex.backend.game.GameRating;
 import com.ludex.backend.game.GameRatingRepository;
 import com.ludex.backend.game.GameRepository;
+import com.ludex.backend.game.Genre;
+import com.ludex.backend.game.GenreRepository;
+import com.ludex.backend.game.GenreTags;
 import com.ludex.backend.game.Slugs;
 import com.ludex.backend.game.dto.GameLookupResultDto;
 import com.ludex.backend.ingestion.itad.ItadAssets;
@@ -24,6 +27,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -50,32 +54,37 @@ public class GameIngestionService {
     private final StoreListingRepository storeListingRepository;
     private final PriceHistoryRepository priceHistoryRepository;
     private final GameRatingRepository gameRatingRepository;
+    private final GenreRepository genreRepository;
 
     public GameIngestionService(
             ItadClient itadClient,
             GameRepository gameRepository,
             StoreListingRepository storeListingRepository,
             PriceHistoryRepository priceHistoryRepository,
-            GameRatingRepository gameRatingRepository) {
+            GameRatingRepository gameRatingRepository,
+            GenreRepository genreRepository) {
         this.itadClient = itadClient;
         this.gameRepository = gameRepository;
         this.storeListingRepository = storeListingRepository;
         this.priceHistoryRepository = priceHistoryRepository;
         this.gameRatingRepository = gameRatingRepository;
+        this.genreRepository = genreRepository;
     }
 
     public List<GameLookupResultDto> search(String title, int limit) {
         List<ItadGame> results = itadClient.searchGames(title, limit);
-        Set<UUID> existingItadIds = results.isEmpty()
-                ? Set.of()
-                : new HashSet<>(gameRepository.findItadIdsIn(results.stream().map(ItadGame::id).toList()));
+        Map<UUID, String> slugByItadId = results.isEmpty()
+                ? Map.of()
+                : gameRepository.findByItadIdIn(results.stream().map(ItadGame::id).toList()).stream()
+                        .collect(Collectors.toMap(Game::getItadId, Game::getSlug));
 
         return results.stream()
                 .map(r -> new GameLookupResultDto(
                         r.id(),
                         r.title(),
                         resolveCoverUrl(r.assets()).orElse(null),
-                        existingItadIds.contains(r.id())))
+                        slugByItadId.containsKey(r.id()),
+                        slugByItadId.get(r.id())))
                 .toList();
     }
 
@@ -122,6 +131,7 @@ public class GameIngestionService {
                 game.setSteamAppId(info.appid());
             }
             game.setTags(info.tags() == null ? List.of() : info.tags());
+            game.setGenres(resolveGenres(info.tags()));
             game.setDeveloper(firstCompanyName(info.developers()));
             game.setPublisher(firstCompanyName(info.publishers()));
             game.setEarlyAccess(info.earlyAccess());
@@ -155,6 +165,19 @@ public class GameIngestionService {
         rating.setRatingCount(review.count());
         rating.setUrl(review.url());
         gameRatingRepository.save(rating);
+    }
+
+    /**
+     * Turns the ITAD tag cloud into catalog genres, creating any genre row that
+     * doesn't exist yet — the seed migration that used to provide them is gone,
+     * so the set grows from whatever the games actually carry.
+     */
+    private Set<Genre> resolveGenres(List<String> tags) {
+        Set<Genre> genres = new HashSet<>();
+        for (String name : GenreTags.genresFor(tags)) {
+            genres.add(genreRepository.findByName(name).orElseGet(() -> genreRepository.save(new Genre(name))));
+        }
+        return genres;
     }
 
     private String firstCompanyName(List<ItadCompany> companies) {
