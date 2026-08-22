@@ -18,6 +18,8 @@ export interface AdminUser {
   roleId: string;
   roleName: string;
   active: boolean;
+  /** Whether the account confirmed its e-mail. */
+  emailVerified: boolean;
   createdAt: string;
 }
 

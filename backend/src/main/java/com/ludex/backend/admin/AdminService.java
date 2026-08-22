@@ -129,6 +129,7 @@ public class AdminService {
                 user.getRole().getId(),
                 user.getRole().getName(),
                 user.getDeletedAt() == null,
+                user.isEmailVerified(),
                 user.getCreatedAt());
     }
 
