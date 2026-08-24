@@ -33,6 +33,11 @@ public interface GameRepository extends JpaRepository<Game, UUID> {
     @EntityGraph(attributePaths = {"genres", "platforms"})
     Optional<Game> findBySlug(String slug);
 
+    // Used by the favourites list, which knows its game ids up front and wants
+    // them in one round trip instead of walking lazy wishlist -> game proxies.
+    @EntityGraph(attributePaths = {"genres", "platforms"})
+    List<Game> findByIdIn(List<UUID> ids);
+
     Optional<Game> findBySteamAppId(Long steamAppId);
 
     Optional<Game> findByItadId(UUID itadId);

@@ -6,5 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface WishlistRepository extends JpaRepository<Wishlist, WishlistId> {
 
-    List<Wishlist> findByIdUserId(UUID userId);
+    /** A user's favourites, most recently favourited first. */
+    List<Wishlist> findByIdUserIdOrderByCreatedAtDesc(UUID userId);
 }

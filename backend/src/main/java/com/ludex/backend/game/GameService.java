@@ -87,6 +87,25 @@ public class GameService {
         return new PageImpl<>(pageContent, pageable, total);
     }
 
+    /**
+     * Summary rows for a known set of games, keeping the order given. The
+     * catalog builds its own rows inline because it needs the price map to sort
+     * before paging; this serves callers that already know which games they
+     * want and in which order, like the favourites list.
+     */
+    public List<GameSummaryDto> toSummaries(List<Game> games) {
+        List<UUID> gameIds = games.stream().map(Game::getId).toList();
+        Map<UUID, List<StoreListing>> listingsByGameId = listingsByGameId(gameIds);
+        Map<UUID, StoreListing> lowestPriceByGameId = cheapestPerGame(listingsByGameId, listing -> true);
+
+        return games.stream()
+                .map(game -> toSummaryDto(
+                        game,
+                        lowestPriceByGameId.get(game.getId()),
+                        listingsByGameId.getOrDefault(game.getId(), List.of())))
+                .toList();
+    }
+
     /** Distinct genre names, alphabetically — powers the catalog filter. */
     public List<String> listGenres() {
         return genreRepository.findAllByOrderByNameAsc().stream().map(Genre::getName).toList();
