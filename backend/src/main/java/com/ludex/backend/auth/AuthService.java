@@ -151,6 +151,12 @@ public class AuthService {
 
     private UserDto toUserDto(AppUser user) {
         List<String> permissions = user.getRole().getPermissions().stream().map(Permission::getKey).toList();
-        return new UserDto(user.getId(), user.getEmail(), user.getDisplayName(), user.getRole().getName(), permissions);
+        return new UserDto(
+                user.getId(),
+                user.getEmail(),
+                user.getDisplayName(),
+                user.getRole().getName(),
+                permissions,
+                user.isEmailVerified());
     }
 }

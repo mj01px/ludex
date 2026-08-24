@@ -4,6 +4,8 @@ export interface AuthUser {
   displayName: string;
   role: string;
   permissions: string[];
+  /** Whether the account confirmed its e-mail. */
+  emailVerified: boolean;
 }
 
 export interface AuthTokens {
