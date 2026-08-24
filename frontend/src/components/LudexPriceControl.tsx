@@ -55,7 +55,7 @@ export function LudexPriceControl({ slug, price }: LudexPriceControlProps) {
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center gap-2">
         <div
-          className={`flex w-[104px] shrink-0 items-center gap-1 rounded-[10px] px-2.5 py-1.5 transition ${
+          className={`flex w-[96px] shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 transition ${
             hasValue
               ? 'border border-neutral-300 bg-white focus-within:border-[#0068F5] focus-within:ring-[3px] focus-within:ring-[#0068F5]/15'
               : 'border border-dashed border-neutral-300 bg-neutral-50 focus-within:border-[#0068F5] focus-within:bg-white focus-within:ring-[3px] focus-within:ring-[#0068F5]/15'
@@ -69,7 +69,7 @@ export function LudexPriceControl({ slug, price }: LudexPriceControlProps) {
             onChange={(event) => handleChange(event.target.value)}
             placeholder="0,00"
             aria-label="Preço Ludex"
-            className="w-full min-w-0 bg-transparent text-right text-sm font-bold text-neutral-900 tabular-nums placeholder:font-medium placeholder:text-neutral-300 focus:outline-none"
+            className="w-full min-w-0 bg-transparent text-right text-[13px] font-bold text-neutral-900 tabular-nums placeholder:font-medium placeholder:text-neutral-300 focus:outline-none"
           />
         </div>
 
@@ -78,7 +78,7 @@ export function LudexPriceControl({ slug, price }: LudexPriceControlProps) {
             type="button"
             disabled={!isValid || isBusy}
             onClick={() => cents !== null && setMutation.mutate(cents / 100)}
-            className="h-8 shrink-0 rounded-lg bg-neutral-900 px-3 text-xs font-bold text-white transition hover:bg-neutral-800 disabled:opacity-40"
+            className="h-[30px] shrink-0 rounded-lg bg-neutral-900 px-3 text-[11.5px] font-bold text-white transition hover:bg-neutral-800 disabled:opacity-40"
           >
             {setMutation.isPending ? 'Salvando' : 'Salvar'}
           </button>
@@ -94,7 +94,7 @@ export function LudexPriceControl({ slug, price }: LudexPriceControlProps) {
               setCents(null);
               removeMutation.mutate();
             }}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-500 transition hover:bg-neutral-200 hover:text-neutral-700 disabled:opacity-40"
+            className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-500 transition hover:bg-neutral-200 hover:text-neutral-700 disabled:opacity-40"
           >
             <svg
               viewBox="0 0 24 24"

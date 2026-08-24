@@ -14,8 +14,10 @@ import jakarta.persistence.EntityNotFoundException;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -59,9 +61,13 @@ public class AdminService {
     }
 
     public List<RoleDto> listRoles() {
+        Map<UUID, Long> headcount = appUserRepository.countUsersByRole().stream()
+                .collect(Collectors.toMap(
+                        AppUserRepository.RoleHeadcount::getRoleId, AppUserRepository.RoleHeadcount::getTotal));
+
         return roleRepository.findAll().stream()
                 .sorted(Comparator.comparing(Role::getName))
-                .map(this::toRoleDto)
+                .map(role -> toRoleDto(role, headcount.getOrDefault(role.getId(), 0L)))
                 .toList();
     }
 
@@ -134,10 +140,14 @@ public class AdminService {
     }
 
     private RoleDto toRoleDto(Role role) {
+        return toRoleDto(role, appUserRepository.countByRoleId(role.getId()));
+    }
+
+    private RoleDto toRoleDto(Role role, long userCount) {
         List<PermissionDto> permissions = role.getPermissions().stream()
                 .map(p -> new PermissionDto(p.getId(), p.getKey(), p.getDescription()))
                 .sorted(Comparator.comparing(PermissionDto::key))
                 .toList();
-        return new RoleDto(role.getId(), role.getName(), role.getDescription(), permissions);
+        return new RoleDto(role.getId(), role.getName(), role.getDescription(), permissions, userCount);
     }
 }

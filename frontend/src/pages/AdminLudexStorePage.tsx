@@ -20,7 +20,7 @@ const FILTERS: { value: PriceFilter; label: string }[] = [
   { value: 'unpriced', label: 'Sem preço' },
 ];
 
-const ROW_GRID = 'grid grid-cols-[44px_minmax(0,1fr)_155px_180px_130px] items-center gap-5 px-6';
+const ROW_GRID = 'grid grid-cols-[32px_minmax(0,1fr)_140px_170px_110px] items-center gap-5 px-5';
 const HEAD_CELL = 'text-[10px] font-extrabold tracking-[1.4px] whitespace-nowrap text-neutral-400 uppercase';
 
 function GameRow({ game }: { game: GameSummary }) {
@@ -31,16 +31,16 @@ function GameRow({ game }: { game: GameSummary }) {
 
   return (
     <div
-      className={`${ROW_GRID} border-t border-neutral-100 py-4 ${
+      className={`${ROW_GRID} border-t border-neutral-100 py-3 ${
         ludex ? 'border-l-[3px] border-l-[#0068F5] bg-[#0068F5]/[.035]' : ''
       }`}
     >
-      <div className="h-[66px] w-11 overflow-hidden rounded-lg bg-neutral-100">
+      <div className="h-12 w-8 overflow-hidden rounded-md bg-neutral-100">
         {game.coverUrl && <img src={game.coverUrl} alt="" className="h-full w-full object-cover" />}
       </div>
 
       <div className="min-w-0">
-        <p className="truncate text-[14.5px] font-bold text-neutral-900">{game.name}</p>
+        <p className="truncate text-[13.5px] font-semibold text-neutral-900">{game.name}</p>
         <p className="mt-0.5 text-xs text-neutral-400">
           {game.genres.length > 0 ? game.genres.join(' - ') : 'Sem gênero'}
         </p>
@@ -49,13 +49,13 @@ function GameRow({ game }: { game: GameSummary }) {
       <div className="text-right">
         {market ? (
           <>
-            <div className="text-[15px] font-semibold text-neutral-600">
+            <div className="text-[13.5px] font-semibold text-neutral-900">
               {formatPrice(market.price, market.currency)}
             </div>
-            <div className="mt-0.5 text-[11.5px] text-neutral-400">{STORE_META[market.store].label}</div>
+            <div className="text-xs text-neutral-400">{STORE_META[market.store].label}</div>
           </>
         ) : (
-          <span className="text-[15px] font-semibold text-neutral-300">—</span>
+          <span className="text-[13.5px] font-semibold text-neutral-300">—</span>
         )}
       </div>
 
@@ -63,17 +63,17 @@ function GameRow({ game }: { game: GameSummary }) {
 
       <div className="flex justify-end">
         {gap === null ? (
-          <span className="text-xs text-neutral-300">—</span>
+          <span className="text-[12.5px] text-neutral-300">—</span>
         ) : gap.value > 0 ? (
-          <span className="rounded-full bg-[#008DF5]/15 px-3 py-1 text-xs font-bold text-[#0068F5]">
+          <span className="rounded-full bg-[#008DF5]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#0068F5]">
             {formatPrice(gap.value, gap.currency)} abaixo
           </span>
         ) : gap.value < 0 ? (
-          <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">
+          <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-700">
             {formatPrice(-gap.value, gap.currency)} acima
           </span>
         ) : (
-          <span className="text-xs font-semibold text-neutral-400">mesmo preço</span>
+          <span className="text-[11px] font-bold text-neutral-400">mesmo preço</span>
         )}
       </div>
     </div>
@@ -106,78 +106,60 @@ export function AdminLudexStorePage() {
 
   return (
     <div className="flex flex-col">
-      {/* TITLE + STANDING */}
-      <div className="flex flex-wrap items-end justify-between gap-8">
-        <div>
-          <h1 className="text-[34px] leading-[1.05] font-extrabold tracking-[-1.2px] text-neutral-900">Loja Ludex</h1>
-          <p className="mt-2.5 max-w-lg text-[14.5px] leading-relaxed text-neutral-500">
-            O preço que a Ludex mostra no comparador.
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-[30px] leading-[1.05] font-extrabold tracking-[-1px] text-neutral-900">Loja Ludex</h1>
 
-        {games.length > 0 && (
-          <div className="flex gap-8 pb-1">
-            <div className="text-right">
-              <div className="text-[30px] leading-none font-extrabold tracking-[-1px] text-neutral-900">
-                {pricedCount}
-              </div>
-              <div className="mt-1.5 text-[10px] font-bold tracking-[1.4px] text-neutral-400 uppercase">com preço</div>
-            </div>
-            <div className="w-px bg-neutral-200" />
-            <div className="text-right">
-              <div className="text-[30px] leading-none font-extrabold tracking-[-1px] text-neutral-900">
-                {games.length - pricedCount}
-              </div>
-              <div className="mt-1.5 text-[10px] font-bold tracking-[1.4px] text-neutral-400 uppercase">sem preço</div>
-            </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative w-full max-w-xs">
+            <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-neutral-400">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-4 w-4"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3-3" />
+              </svg>
+            </span>
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="Buscar por nome..."
+              aria-label="Buscar jogos por nome"
+              className="w-full rounded-[10px] border border-neutral-200 bg-white py-2.5 pr-4 pl-9 text-[13.5px] text-neutral-900 transition placeholder:text-neutral-400 focus:border-[#0068F5] focus:ring-[3px] focus:ring-[#0068F5]/15 focus:outline-none"
+            />
           </div>
-        )}
-      </div>
 
-      {/* SEARCH + FILTER */}
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-        <div className="relative w-full max-w-md">
-          <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-neutral-400">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-5 w-5"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3-3" />
-            </svg>
-          </span>
-          <input
-            type="search"
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Buscar por nome..."
-            aria-label="Buscar jogos por nome"
-            className="w-full rounded-full border border-neutral-200 bg-white py-3 pr-5 pl-11 text-sm text-neutral-900 shadow-[0_10px_30px_rgba(0,0,0,.05)] transition placeholder:text-neutral-400 focus:border-[#0068F5] focus:ring-2 focus:ring-[#0068F5]/20 focus:outline-none"
-          />
-        </div>
-
-        <div className="flex items-center gap-1.5 rounded-full bg-neutral-100 p-1">
-          {FILTERS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => setFilter(option.value)}
-              className={`rounded-full px-4 py-2 text-[13px] transition ${
-                filter === option.value
-                  ? 'bg-white font-bold text-neutral-900 shadow-[0_2px_6px_rgba(0,0,0,.06)]'
-                  : 'font-semibold text-neutral-500 hover:text-neutral-800'
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
+          <div className="flex items-center gap-1 rounded-[10px] bg-neutral-100 p-1">
+            {FILTERS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setFilter(option.value)}
+                className={`rounded-lg px-3 py-1.5 text-[12.5px] transition ${
+                  filter === option.value
+                    ? 'bg-white font-bold text-neutral-900 shadow-[0_1px_3px_rgba(0,0,0,.08)]'
+                    : 'font-semibold text-neutral-500 hover:text-neutral-800'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
+
+      {games.length > 0 && (
+        <p className="mt-3 text-[13px] text-neutral-500">
+          {pricedCount === 1 ? '1 jogo com preço' : `${pricedCount} jogos com preço`}
+          <span> de {games.length} nesta página</span>
+        </p>
+      )}
 
       {isLoading ? (
         <p className="mt-6 text-sm text-neutral-500">Carregando...</p>
@@ -190,8 +172,8 @@ export function AdminLudexStorePage() {
         </div>
       ) : visible.length > 0 ? (
         <>
-          <div className="mt-5 overflow-hidden rounded-3xl border border-neutral-200">
-            <div className={`${ROW_GRID} border-b border-neutral-200 bg-neutral-50 py-3.5`}>
+          <div className="mt-4 rounded-2xl border border-neutral-200">
+            <div className={`${ROW_GRID} rounded-t-2xl bg-neutral-50 py-2.5`}>
               <div />
               <div className={HEAD_CELL}>Jogo</div>
               <div className={`${HEAD_CELL} text-right`}>Menor do mercado</div>
@@ -204,7 +186,7 @@ export function AdminLudexStorePage() {
             ))}
           </div>
 
-          <div className="mt-5">
+          <div className="mt-4">
             <Pagination meta={data!.meta} onPageChange={setPage} isFetching={isFetching} />
           </div>
         </>

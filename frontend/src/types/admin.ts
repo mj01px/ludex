@@ -9,6 +9,8 @@ export interface Role {
   name: string;
   description: string | null;
   permissions: Permission[];
+  /** How many accounts currently hold this role. */
+  userCount: number;
 }
 
 export interface AdminUser {
