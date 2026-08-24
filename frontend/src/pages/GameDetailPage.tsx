@@ -3,6 +3,8 @@ import { ApiError } from '../lib/api';
 import { formatDate, formatPrice } from '../lib/format';
 import { STORE_META } from '../lib/store';
 import { EmptyState } from '../components/EmptyState';
+import { AddToCartButton } from '../components/AddToCartButton';
+import { FavoriteButton } from '../components/FavoriteButton';
 import { ErrorState } from '../components/ErrorState';
 import { GameDetailSkeleton } from '../components/GameDetailSkeleton';
 import { GameSummaryPanel } from '../components/GameSummaryPanel';
@@ -43,6 +45,8 @@ export function GameDetailPage() {
   const game = data.data;
   const priced = game.storeListings.filter(isPriced);
   const cheapest = priced.length > 0 ? priced.reduce((a, b) => (b.price < a.price ? b : a)) : null;
+  // Only Ludex's own price is buyable — the rest are other stores' listings.
+  const ludexListing = game.storeListings.find((listing) => listing.store === 'LUDEX');
 
   // Priced stores first, cheapest to dearest; unavailable ones sink to the bottom.
   const rows = [...game.storeListings].sort((a, b) => {
@@ -107,6 +111,11 @@ export function GameDetailPage() {
           )}
 
           <RatingsRow ratings={game.ratings} players={game.players} />
+
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <AddToCartButton slug={game.slug} purchasable={ludexListing?.price != null} />
+            <FavoriteButton slug={game.slug} variant="detail" />
+          </div>
         </div>
 
       </div>

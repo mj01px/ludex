@@ -6,6 +6,8 @@ import com.ludex.backend.auth.InvalidCredentialsException;
 import com.ludex.backend.auth.InvalidRefreshTokenException;
 import com.ludex.backend.auth.InvalidVerificationCodeException;
 import com.ludex.backend.ingestion.GameNotFoundOnItadException;
+import com.ludex.backend.shop.EmptyCartException;
+import com.ludex.backend.shop.GameNotPurchasableException;
 import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
@@ -59,6 +61,18 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.FORBIDDEN)
     public ErrorResponse handleEmailNotVerified(EmailNotVerifiedException ex) {
         return ErrorResponse.of("EMAIL_NOT_VERIFIED", "Confirm your email to continue.");
+    }
+
+    @ExceptionHandler(GameNotPurchasableException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErrorResponse handleGameNotPurchasable(GameNotPurchasableException ex) {
+        return ErrorResponse.of("GAME_NOT_PURCHASABLE", "Esse jogo não tem preço da Ludex.");
+    }
+
+    @ExceptionHandler(EmptyCartException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErrorResponse handleEmptyCart(EmptyCartException ex) {
+        return ErrorResponse.of("EMPTY_CART", "Seu carrinho está vazio.");
     }
 
     @ExceptionHandler(InvalidVerificationCodeException.class)

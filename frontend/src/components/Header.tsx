@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { useCartCount } from '../hooks/useCart';
 import { PillSelect } from './PillSelect';
 
 // Admin sections are grouped so the fixed-width nav stays short as they grow.
@@ -33,7 +34,7 @@ function IconLink({ to, label, children }: { to: string; label: string; children
       aria-label={label}
       title={label}
       className={({ isActive }) =>
-        `rounded-full p-2 transition ${
+        `relative rounded-full p-2 transition ${
           isActive ? 'bg-white/10 text-[#00B8F5]' : 'text-white/80 hover:bg-white/10 hover:text-white'
         }`
       }
@@ -45,6 +46,7 @@ function IconLink({ to, label, children }: { to: string; label: string; children
 
 export function Header() {
   const { user, logout } = useAuth();
+  const cartCount = useCartCount();
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
@@ -117,7 +119,12 @@ export function Header() {
               </svg>
             </IconLink>
 
-            <IconLink to="/carrinho" label="Carrinho">
+            <IconLink to="/carrinho" label={cartCount > 0 ? `Carrinho (${cartCount})` : 'Carrinho'}>
+              {cartCount > 0 && (
+                <span className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#00E8F5] px-1 text-[10px] font-extrabold text-neutral-900">
+                  {cartCount}
+                </span>
+              )}
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
